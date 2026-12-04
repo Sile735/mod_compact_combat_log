@@ -1,0 +1,87 @@
+// Damage and morale. Both also happen outside attacks (bleeding, burning, an ally dying at the end of a turn):
+// their fragments then go to an "ambient" line that groups everything of the same game frame.
+::CompactLog.HooksMod.hook("scripts/entity/tactical/actor", function(q) {
+	// Enemies that override onDamageReceived (sand golem, kraken, ...) call this base version, and Modular Vanilla
+	// redirects the lindwurm tail to it. DamageDepth keeps a nested call for the same entity from logging twice.
+	q.onDamageReceived = @(__original) { function onDamageReceived( _attacker, _skill, _hitInfo )
+	{
+		local CL = ::CompactLog;
+		if (!CL.isActive() || CL.DamageDepth.find(this.getID()) != null || !this.isAlive() || !this.isPlacedOnMap())
+			return __original(_attacker, _skill, _hitInfo);
+
+		local eventID = CL.getCurrentEventID();
+		local before = CL.getDamageSnapshot(this, _hitInfo);
+		CL.DamageDepth.push(this.getID());
+		CL.beginBuffer();
+		local r, error = null;
+		try
+		{
+			r = CL.callCapturing(this, __original, [_attacker, _skill, _hitInfo]);
+		}
+		catch (e)
+		{
+			error = e;
+		}
+		CL.DamageDepth.pop();
+		local held = CL.endBuffer();
+
+		if (error == null)
+			CL.sendDamage(this, _attacker, _skill, _hitInfo, before, r.Lines, eventID);
+		CL.flushBuffer(held);	// morale checks and kills that happened inside, after the damage itself
+		if (error != null)
+			throw error;
+		return r.Result;
+	}}.onDamageReceived;
+
+	q.MV_getFatalityType = @(__original) { function MV_getFatalityType( _skill, _hitInfo )
+	{
+		local ret = __original(_skill, _hitInfo);
+		::CompactLog.LastFatality[this.getID()] <- ret;
+		return ret;
+	}}.MV_getFatalityType;
+
+	q.checkMorale = @(__original) { function checkMorale( _change, _difficulty, _type = ::Const.MoraleCheckType.Default, _showIconBeforeMoraleIcon = "", _noNewLine = false )
+	{
+		local CL = ::CompactLog;
+		if (!CL.isActive() || !this.isAlive() || this.isDying())
+			return __original(_change, _difficulty, _type, _showIconBeforeMoraleIcon, _noNewLine);
+
+		local eventID = CL.getCurrentEventID();
+		local info = CL.beginMoraleCheck(this, _change, _difficulty, _type);
+		if (info == null)	// failed (logged): just run the check
+			return __original(_change, _difficulty, _type, _showIconBeforeMoraleIcon, _noNewLine);
+		local r, error = null;
+		try
+		{
+			r = CL.callCapturing(this, __original, [_change, _difficulty, _type, _showIconBeforeMoraleIcon, _noNewLine]);
+		}
+		catch (e)
+		{
+			error = e;
+		}
+		CL.endMoraleCheck();
+		if (error != null)
+			throw error;
+
+		CL.sendMorale(this, info, r.Result, r.Lines, eventID);
+		return r.Result;
+	}}.checkMorale;
+
+	// "X discovered!": gathered into one line per wave of sightings (see addDiscovery)
+	q.onDiscovered = @(__original) { function onDiscovered()
+	{
+		local CL = ::CompactLog;
+		if (!CL.isActive())
+			return __original();
+
+		local r = CL.callCapturing(this, __original, []);
+		foreach (line in r.Lines)
+		{
+			if (line.find(" discovered!") != null)
+				CL.addDiscovery(this);
+			else
+				CL.passLine(line);
+		}
+		return r.Result;
+	}}.onDiscovered;
+});

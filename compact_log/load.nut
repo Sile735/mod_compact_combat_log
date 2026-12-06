@@ -1,6 +1,7 @@
 // Loads the mod's core (state, helpers, tooltips, settings). The hooks are loaded separately in the Late bucket.
 ::include("compact_log/core.nut");
 ::include("compact_log/text.nut");
+::include("compact_log/breakdown.nut");
 ::include("compact_log/fragments.nut");
 ::include("compact_log/tooltips.nut");
 ::include("compact_log/settings.nut");

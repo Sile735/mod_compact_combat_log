@@ -15,7 +15,13 @@ Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173
 - **Hover for details:**
   - **Names**: the character's tooltip, with an arrow pointing at them on the battlefield
   - **Skills, effects and injuries**: their normal tooltips
-  - **Hit chance**: the attacker's skill, the target's defense, every hit chance factor, the chance and the roll
+  - **Hit chance**: the attacker's skill, the target's defense, the chance and the roll. With **where the numbers come from** (on by default), one short line per step:
+    - the skill and the defense: the base value, then every perk, effect, injury, morale state and item that changed it, by name (`+4 Strength in Numbers`, `+25 Kite Shield`, `×0.7 Nighttime`)
+    - the game's own defense steps: a shield that does not count against the attack, defense above 50 counting half, being surrounded
+    - the distance penalty with its per-tile sources, height, stray shots
+    - the sum: `89 - 1 - 84 - 10 = -6 → 5 - 15 = -10, minimum 5%`
+
+    Anything no perk, effect or item accounts for shows as "other", so the lines always add up to the number the game used. With the setting off, the details show the game's own hit factors instead.
   - **Damage**: the damage dealt, how much of it ignores armor, the head multiplier, armor and hitpoints before and after, fatigue
   - **Morale**: the Resolve, the difficulty, adjacent enemies and allies, the chance, the roll and the state before and after
 - **More information than the normal log:**
@@ -44,6 +50,7 @@ Options > Mod Settings > Compact Combat Log:
 - **Compact combat log**: on/off. Off gives you the normal combat log back.
 - **Show passed morale checks**: also show morale checks that changed nothing.
 - **Show rolls**: show the roll next to the hit chance behind a die (e.g. 75% ⚄33).
+- **Show where the numbers come from**: the breakdown of the attacker's skill, the target's defense and the hit chance in the attack details (on by default).
 - **Show descriptive lines**: keep the game's descriptive lines in attacks and skills (off by default).
 
 ---
@@ -70,6 +77,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.2.0**
+- Attack details show where the numbers come from: the attacker's skill and the target's defense from their base value through every perk, effect, injury, morale state and item (by the item's name), the shield, soft cap and surround steps, the distance penalty with its per-tile sources, height, stray shots, and the sum that gives the chance. New setting "Show where the numbers come from" (on by default); off gives the 0.1.1 details back.
 
 **0.1.1**
 - Rolls are shown behind a die instead of a dot, in attacks, rerolls and morale checks; hover the die for the details

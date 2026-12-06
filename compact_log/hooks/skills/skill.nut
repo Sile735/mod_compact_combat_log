@@ -21,6 +21,15 @@
 		local ret, error = null;
 		try
 		{
+			// Breakdown of the attack's numbers: rebuild both sides' current properties while recording what each
+			// skill adds, then let the attack record its own property builds (breakdown.nut)
+			if (CL.getSetting("ShowBreakdown"))
+			{
+				local data = CL.Breakdown.newAttackData();
+				data.Updates[_user.getID()] <- CL.Breakdown.recordUpdate(_user);
+				data.Updates[_targetEntity.getID()] <- CL.Breakdown.recordUpdate(_targetEntity);
+				frame.Breakdown = data;
+			}
 			ret = __original(_user, _targetEntity, _allowDiversion);
 		}
 		catch (e)

@@ -50,27 +50,52 @@ CL.sendAttack <- function( _skill, _attackInfo, _frame )
 	{
 		local isRanged = _skill.isRanged();
 		local p = _attackInfo.PropertiesForUse;
-		if (p != null)
-		{
-			local value = isRanged ? p.RangedSkill * p.RangedSkillMult : p.MeleeSkill * p.MeleeSkillMult;
-			lines.push({ Icon = isRanged ? "ui/icons/ranged_skill.png" : "ui/icons/melee_skill.png", Text = (isRanged ? "Ranged Skill " : "Melee Skill ") + ::Math.floor(value) });
-		}
-		try
-		{
-			local defense = target.getDefense(user, _skill, _attackInfo.PropertiesForDefense);
-			lines.push({ Icon = isRanged ? "ui/icons/ranged_defense.png" : "ui/icons/melee_defense.png", Text = "Target's " + (isRanged ? "Ranged" : "Melee") + " Defense " + ::Math.floor(defense) });
-		}
+		local pd = _attackInfo.PropertiesForDefense;
+		local defense = null;
+		try { defense = target.getDefense(user, _skill, pd); }
 		catch (e) {}
 
-		// The same factors the game lists when hovering a target (Reforged adds their numbers)
-		try
+		// With the breakdown (setting on): every step of the hit chance with its sources (breakdown.nut).
+		// The game's own hit factors would repeat the same in other words; only the head hit chance is kept from them.
+		local breakdown = null;
+		if (_frame.Breakdown != null && p != null && pd != null && defense != null && user.isPlacedOnMap() && target.isPlacedOnMap())
 		{
-			foreach (f in _skill.getHitFactors(target.getTile()))
-				lines.push({ Icon = f.icon, Text = f.text });
+			try { breakdown = CL.Breakdown.getAttackLines(_skill, _attackInfo, _frame.Breakdown, defense); }
+			catch (e) { ::logError("Compact Combat Log: hit chance breakdown failed: " + e); }
 		}
-		catch (e) {}
 
-		lines.push({ Icon = "ui/icons/hitchance.png", Text = "Chance to hit: " + _attackInfo.ChanceToHit + "%" });
+		if (breakdown != null)
+		{
+			lines.extend(breakdown);
+			try
+			{
+				foreach (f in _skill.getHitFactors(target.getTile()))
+				{
+					if (f.text.find("head") != null)
+						lines.push({ Icon = f.icon, Text = f.text });
+				}
+			}
+			catch (e) {}
+		}
+		else
+		{
+			if (p != null)
+			{
+				local value = isRanged ? p.RangedSkill * p.RangedSkillMult : p.MeleeSkill * p.MeleeSkillMult;
+				lines.push({ Icon = isRanged ? "ui/icons/ranged_skill.png" : "ui/icons/melee_skill.png", Text = (isRanged ? "Ranged Skill " : "Melee Skill ") + ::Math.floor(value) });
+			}
+			if (defense != null)
+				lines.push({ Icon = isRanged ? "ui/icons/ranged_defense.png" : "ui/icons/melee_defense.png", Text = "Target's " + (isRanged ? "Ranged" : "Melee") + " Defense " + ::Math.floor(defense) });
+
+			// The same factors the game lists when hovering a target (Reforged adds their numbers)
+			try
+			{
+				foreach (f in _skill.getHitFactors(target.getTile()))
+					lines.push({ Icon = f.icon, Text = f.text });
+			}
+			catch (e) {}
+			lines.push({ Icon = "ui/icons/hitchance.png", Text = "Chance to hit: " + _attackInfo.ChanceToHit + "%" });
+		}
 		lines.push({ Icon = T.Dice, Text = "Roll: " + _attackInfo.Roll + " (hits on " + _attackInfo.ChanceToHit + " or lower), " + (isHit ? "hit" : "miss") });
 	}
 	else

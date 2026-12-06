@@ -289,7 +289,8 @@ CL.openFrame <- function( _eventID, _entities )
 		PrintedRoll = null,
 		UserID = null,
 		IsUse = false,			// a skill use (see the use hook); attacks inside it get their own lines
-		LastAttackID = null		// for a skill use: the event of the last attack made during it
+		LastAttackID = null,	// for a skill use: the event of the last attack made during it
+		Breakdown = null		// for an attack: what each skill added to its numbers (breakdown.nut), when the setting is on
 	};
 	foreach (f in CL.Frames)
 	{

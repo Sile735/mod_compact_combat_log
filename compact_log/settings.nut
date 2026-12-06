@@ -11,6 +11,9 @@ page.addBooleanSetting("ShowRolls", true, "Show rolls",
 	"Show the hit chance and the roll in the line, the roll behind a die. When off, only the hit chance is shown; the roll stays in the tooltip.");
 
 
+page.addBooleanSetting("ShowBreakdown", true, "Show where the numbers come from",
+	"In the details of an attack, list what makes up the attacker's skill and the target's defense: the base value, then every perk, effect, injury and item that raised or lowered it. Below that, the hit chance worked out step by step.\n\nSwitch off for shorter details. Takes effect with the next attack.");
+
 page.addBooleanSetting("ShowFlavourText", false, "Show descriptive lines",
 	"Keep the game's descriptive lines in an attack or skill, such as \"X's heavy throw knocks Y back\". They are left out by default, because the line already shows the same: the effects gained, who was knocked back and so on.");
 

@@ -21,6 +21,9 @@ CL.Text <- {
 		"#3d3d3d"	// Unbreakable (Ignore)
 	],
 
+	// The die in front of every roll (attack, reroll, morale check). The game has no dice icon, so the mod brings one.
+	Dice = "ui/mods/mod_compact_combat_log/dice.png",
+
 	function color( _text, _color )
 	{
 		return "[color=" + _color + "]" + _text + "[/color]";

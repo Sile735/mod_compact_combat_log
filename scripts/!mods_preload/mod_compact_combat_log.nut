@@ -6,7 +6,7 @@
 ::CompactLog <- {
 	ID = "mod_compact_combat_log",
 	Name = "Compact Combat Log",
-	Version = "0.1.0",	// keep in sync with the GitHub release tag
+	Version = "0.1.1",	// keep in sync with the GitHub release tag
 	GitHubURL = "https://github.com/Sile735/mod_compact_combat_log"
 };
 

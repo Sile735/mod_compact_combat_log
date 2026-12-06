@@ -3,7 +3,7 @@
 A **Battle Brothers** mod that turns each attack in the combat log into **one line**: who attacks with what, whom, the chance and the roll, the armor and hitpoint damage, injuries, morale checks, the kill and the effects gained or lost. Icons keep it short, and **every part of the line can be hovered** for the full details.
 
 ```
-Hedge Knight » Smite » Orc Warrior  ◎75%·33 · ⛨ ▣-210(90) ♥-27(173) · Staggered · ⚑62%·71 Wavering
+Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173) · Staggered · ⚑62% ⚄71 Wavering
 ```
 
 ---
@@ -43,7 +43,7 @@ Options > Mod Settings > Compact Combat Log:
 
 - **Compact combat log**: on/off. Off gives you the normal combat log back.
 - **Show passed morale checks**: also show morale checks that changed nothing.
-- **Show rolls**: show the roll next to the hit chance (e.g. 75%·33).
+- **Show rolls**: show the roll next to the hit chance behind a die (e.g. 75% ⚄33).
 - **Show descriptive lines**: keep the game's descriptive lines in attacks and skills (off by default).
 
 ---
@@ -70,6 +70,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.1.1**
+- Rolls are shown behind a die instead of a dot, in attacks, rerolls and morale checks; hover the die for the details
 
 **0.1.0**
 - First version: attacks, skill uses, damage, injuries, kills, morale checks, effects and shield hits in one line, with tooltips

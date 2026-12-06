@@ -71,7 +71,7 @@ CL.sendAttack <- function( _skill, _attackInfo, _frame )
 		catch (e) {}
 
 		lines.push({ Icon = "ui/icons/hitchance.png", Text = "Chance to hit: " + _attackInfo.ChanceToHit + "%" });
-		lines.push({ Icon = null, Text = "Roll: " + _attackInfo.Roll + " (hits on " + _attackInfo.ChanceToHit + " or lower), " + (isHit ? "hit" : "miss") });
+		lines.push({ Icon = T.Dice, Text = "Roll: " + _attackInfo.Roll + " (hits on " + _attackInfo.ChanceToHit + " or lower), " + (isHit ? "hit" : "miss") });
 	}
 	else
 	{
@@ -89,8 +89,9 @@ CL.sendAttack <- function( _skill, _attackInfo, _frame )
 	if (usesChance)
 	{
 		result = T.recordIcon("ui/icons/hitchance.png", record) + _attackInfo.ChanceToHit + "%";
+		// The die also opens the details, like the chance icon
 		if (CL.getSetting("ShowRolls"))
-			result += "·" + T.color(_attackInfo.Roll + "", isHit ? T.Positive : T.Negative);
+			result += T.recordIcon(T.Dice, record) + T.color(_attackInfo.Roll + "", isHit ? T.Positive : T.Negative);
 		if (!isHit)
 			result += " " + T.color("miss", T.Negative);
 	}
@@ -112,9 +113,9 @@ CL.sendReroll <- function( _frame )
 	local info = _frame.AttackInfo;
 	local isHit = info.Roll <= info.ChanceToHit;
 	local record = CL.addRecord("Rerolled", [
-		{ Icon = "ui/icons/hitchance.png", Text = "The target got to roll again: " + _frame.PrintedRoll + " became " + info.Roll + " (hits on " + info.ChanceToHit + " or lower)" }
+		{ Icon = T.Dice, Text = "The target got to roll again: " + _frame.PrintedRoll + " became " + info.Roll + " (hits on " + info.ChanceToHit + " or lower)" }
 	]);
-	local text = T.recordLink("reroll", record) + " " + T.color(info.Roll + "", isHit ? T.Positive : T.Negative) + " " + (isHit ? T.color("hit", T.Positive) : T.color("miss", T.Negative));
+	local text = T.recordLink("reroll", record) + " " + T.icon(T.Dice) + T.color(info.Roll + "", isHit ? T.Positive : T.Negative) + " " + (isHit ? T.color("hit", T.Positive) : T.color("miss", T.Negative));
 	CL.send(_frame.ID, text, "roll");
 }
 
@@ -423,7 +424,7 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 		lines.push({ Icon = null, Text = "Adjacent allies: +" + _info.Support });
 	lines.push({ Icon = "ui/icons/morale.png", Text = "Chance to pass: " + chance + "% (at most 95)" });
 	if (_info.Rolls.len() != 0)
-		lines.push({ Icon = null, Text = "Roll: " + _info.Rolls[0] + " (passes on " + chance + " or lower)" });
+		lines.push({ Icon = T.Dice, Text = "Roll: " + _info.Rolls[0] + " (passes on " + chance + " or lower)" });
 	if (_info.Rolls.len() > 1 && _info.RerollChance > 0)
 		lines.push({ Icon = null, Text = "Reroll chance " + _info.RerollChance + "%, later rolls: " + _info.Rolls.slice(1).map(@(r) r + "").reduce(@(a, b) a + ", " + b) });
 	lines.push({ Icon = "ui/icons/morale.png", Text = "Morale: " + ::Const.MoraleStateName[_info.OldState] + (isChanged ? " to " + ::Const.MoraleStateName[newState] : ", unchanged") });
@@ -432,7 +433,7 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 	// Line
 	local text = prefixFor(_entity) + T.recordIcon("ui/icons/morale.png", record) + chance + "%";
 	if (CL.getSetting("ShowRolls") && _info.Rolls.len() != 0)
-		text += "·" + T.color(_info.Rolls[0] + "", isGood ? T.Positive : T.Negative);
+		text += T.recordIcon(T.Dice, record) + T.color(_info.Rolls[0] + "", isGood ? T.Positive : T.Negative);
 	text += " " + outcome;
 
 	CL.send(_eventID, text, "morale", CL.sideOf(_entity), "morale");

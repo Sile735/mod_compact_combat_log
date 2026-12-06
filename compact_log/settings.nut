@@ -8,7 +8,7 @@ page.addBooleanSetting("ShowPassedMorale", true, "Show passed morale checks",
 	"Also show morale checks that changed nothing, with their chance and roll. The normal combat log only mentions morale when it changes.");
 
 page.addBooleanSetting("ShowRolls", true, "Show rolls",
-	"Show the hit chance and the roll in the line (e.g. 75·33). When off, only the hit chance is shown; the roll stays in the tooltip.");
+	"Show the hit chance and the roll in the line, the roll behind a die. When off, only the hit chance is shown; the roll stays in the tooltip.");
 
 
 page.addBooleanSetting("ShowFlavourText", false, "Show descriptive lines",

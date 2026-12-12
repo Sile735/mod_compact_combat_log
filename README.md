@@ -26,7 +26,7 @@ Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173
   - **Morale**: worked out like the hit chance, one short line per step, then the roll and the state before and after:
     - the **Resolve**: the base value, then every perk, effect, injury and item that changed it, by name
     - bonuses for **this kind of check** (losing or gaining morale, mental attacks), by name
-    - the **difficulty** and what caused it: a hit (`-20 hitpoints lost (50%)`), an ally or enemy falling (and how far away), an ally fleeing, **Rally the Troops** (`+24 40% of Hedge Knight's Resolve`, `-20 distance 2`), a skill, rallying while fleeing; and anything that scales it
+    - the **bonus or penalty** of the check (the game calls it its difficulty; it is simply added to the chance) and what caused it: a hit (`-20 hitpoints lost (50%)`), an ally or enemy falling (and how far away), an ally fleeing, **Rally the Troops** (`+24 40% of Hedge Knight's Resolve`, `-20 distance 2`), a skill, rallying while fleeing; and anything that scales it
     - **adjacent enemies** (3 each, plus their Threat, by name) and **adjacent allies**
     - the sum: `(62 + 15) - 12 - 11 + 3 = 57`
 - **More information than the normal log:**
@@ -41,7 +41,7 @@ Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.
   - The magnifier opens a search box: only lines with your text stay (a name, a skill, an injury). While you type, the game's hotkeys are off; Enter goes back to the battle, Escape closes the search.
   - The log can still be made bigger with its usual button.
-- **Kills at a glance**: a skull for a kill, a red cross for a brother struck down (alive, with a permanent injury). Hover for how it happened (decapitated, smashed, ...).
+- **Kills at a glance**: a skull for a kill (with **DEAD** in red for one of your brothers, a plain "dead" for anyone else), a red cross for a brother struck down (alive, with a permanent injury). Hover for how it happened (decapitated, smashed, ...).
 - **Destroyed armor** shows as the piece's own picture, crossed out.
 - **Sighted enemies in one line**: `Discovered: Footman (5), Archer (2)` instead of a line per enemy. Hover the eye for the full list.
 - **Less noise**: "Not enough Action Points!" and "Too much fatigue!" are left out (the game already shows them where you clicked), heals become `♥+5`, and there are no blank lines between entries.
@@ -84,7 +84,8 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ## Changelog
 
 **0.3.0**
-- **Morale checks show where the numbers come from**, like the hit chance of an attack: the Resolve with every perk, effect and item that changed it, the bonuses against this kind of check, the difficulty split into its causes (a hit, a death nearby, an ally fleeing, Rally the Troops and its distance, ...), the adjacent enemies and allies, and the sum. Part of the "Show where the numbers come from" setting.
+- **Morale checks show where the numbers come from**, like the hit chance of an attack: the Resolve with every perk, effect and item that changed it, the bonuses against this kind of check, the check's bonus or penalty (the game's "difficulty") split into its causes (a hit, a death nearby, an ally fleeing, Rally the Troops and its distance, ...), the adjacent enemies and allies, and the sum. Part of the "Show where the numbers come from" setting.
+- Only your own brothers' deaths stand out on the line (**DEAD**, bold, underlined, red); an enemy's death just says "dead".
 
 **0.2.2**
 - A killing blow now says so on the line: **DEAD** in red, or **Struck down** in gold for a brother who survives it, both bold and underlined, next to the icon.

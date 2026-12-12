@@ -223,8 +223,10 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 	if (_entity.getID() in CL.LastFatality && CL.LastFatality[_entity.getID()] == ::Const.FatalityType.Unconscious)
 		isStruckDown = true;
 	local deathText = isStruckDown ? "Struck down, but alive" : CL.getFatalityName(_entity.getID());
-	// On the line, a word next to the icon so dead and struck down can't be mixed up
-	local deathWord = isStruckDown ? T.color("[u][b]Struck down[/b][/u]", T.StruckDown) : T.color("[u][b]DEAD[/b][/u]", T.Dead);
+	// On the line, a word next to the icon so dead and struck down can't be mixed up. Only your own brothers' deaths
+	// stand out (bold, underlined, red); anyone else's is a plain "dead".
+	local isBrother = _entity.getFaction() == ::Const.Faction.Player;
+	local deathWord = isStruckDown ? T.color("[u][b]Struck down[/b][/u]", T.StruckDown) : isBrother ? T.color("[u][b]DEAD[/b][/u]", T.Dead) : "dead";
 	local deathIcon = isStruckDown ? "ui/icons/days_wounded.png" : "ui/icons/obituary.png";
 	local hpAfter = isDead ? 0 : _entity.getHitpoints();
 	local armorAfter = isDead ? null : ::Math.floor(_entity.getArmor(_hitInfo.BodyPart));
@@ -470,7 +472,8 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 	else
 	{
 		lines.push({ Icon = "ui/icons/bravery.png", Text = "Resolve: " + _info.Bravery });
-		lines.push({ Icon = null, Text = "Difficulty: " + ::Math.round(_info.Difficulty) });
+		local d = ::Math.round(_info.Difficulty);
+		lines.push({ Icon = null, Text = (d < 0 ? "Penalty: " : "Bonus: ") + (d < 0 ? "" : "+") + d });
 		if (_info.Threat != null && _info.Threat != 0)
 			lines.push({ Icon = null, Text = "Adjacent enemies: -" + _info.Threat });
 		if (_info.Support != null && _info.Support != 0)

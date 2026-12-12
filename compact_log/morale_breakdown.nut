@@ -1,7 +1,7 @@
 // Breakdown of a morale check, in the same style as the hit chance breakdown of an attack (breakdown.nut):
 //   Resolve 62 / 50 base / +10 Rallied / ×1.1 Brave
 //   Against losing morale +15 / +15 Bulwark
-//   Difficulty -12: Hit / -20 hitpoints lost (50%) / +8 other / ×0.5 Steadfast
+//   Penalty -12: Hit / -20 hitpoints lost (50%) / +8 other / ×0.5 Steadfast (the game's "difficulty")
 //   Adjacent enemies -11 / -6 2 adjacent enemies (3 each) / -5 Threat: Orc Warrior
 //   Adjacent allies +3
 //   Chance to resist 72%: (62 + 15) - 12 - 11 + 3 = 72
@@ -285,7 +285,8 @@ CL.getMoraleBreakdown <- function( _entity, _change, _difficulty, _type, _oldSta
 	effectMult = effectMult == null ? 1.0 : effectMult;
 	local difficulty = _difficulty * effectMult;
 	local cause = getCause(_entity, _change, _difficulty, _oldState);
-	ret.push({ Icon = "ui/icons/special.png", Text = "[b]Difficulty " + B.signed(difficulty) + (cause.Title != "" ? ": " + cause.Title : "") + "[/b]" });
+	// The game calls it the check's difficulty, but it is simply added to the chance: shown as a bonus or a penalty
+	ret.push({ Icon = "ui/icons/special.png", Text = "[b]" + (difficulty < 0 ? "Penalty " : "Bonus ") + B.signed(difficulty) + (cause.Title != "" ? ": " + cause.Title : "") + "[/b]" });
 	local sum = 0.0;
 	foreach (part in cause.Parts)
 	{

@@ -27,7 +27,9 @@ local B = {
 		"MeleeDefense", "MeleeDefenseMult",
 		"RangedDefense", "RangedDefenseMult",
 		"HitChanceAdditionalWithEachTile", "HitChanceWithEachTileMult",
-		"TotalAttackToHitMult", "TotalDefenseToHitMult"
+		"TotalAttackToHitMult", "TotalDefenseToHitMult",
+		// Morale checks (morale_breakdown.nut). Entries of per-check-type arrays are written "Array#index", see B.get.
+		"Bravery", "BraveryMult", "MoraleEffectMult"
 	],
 
 	Recording = null,	// the open recording: { ActorID, Phase, Start, Steps, Depth, Ran, Props }
@@ -39,9 +41,32 @@ CL.Breakdown <- B;
 
 // ---------------------------------------------------------------- recording
 
+// One entry per morale check type for each of these arrays (MoraleCheckBravery[type], ...). The Positive and Negative
+// ones are Reforged's (only for checks that would raise / lower morale); without Reforged they are not there.
+foreach (name in ["MoraleCheckBravery", "MoraleCheckBraveryMult", "PositiveMoraleCheckBravery", "PositiveMoraleCheckBraveryMult", "NegativeMoraleCheckBravery", "NegativeMoraleCheckBraveryMult"])
+{
+	for (local i = 0; i < ::Const.MoraleCheckType.len(); i++)
+		B.Fields.push(name + "#" + i);
+}
+
 B.isMult <- function( _field )
 {
-	return _field.len() > 4 && _field.slice(_field.len() - 4) == "Mult";
+	return _field.find("Mult") != null;
+}
+
+// The value of a watched field in a properties object, or null when it has none: "Bravery" is the field itself,
+// "MoraleCheckBravery#1" is entry 1 of that array
+B.get <- function( _properties, _field )
+{
+	local idx = _field.find("#");
+	if (idx == null)
+		return _field in _properties ? _properties[_field] : null;
+	local name = _field.slice(0, idx);
+	if (!(name in _properties))
+		return null;
+	local arr = _properties[name];
+	local i = _field.slice(idx + 1).tointeger();
+	return typeof arr == "array" && i < arr.len() ? arr[i] : null;
 }
 
 // The watched fields of a properties object, as plain numbers
@@ -50,10 +75,17 @@ B.snap <- function( _properties )
 	local ret = {};
 	foreach (field in B.Fields)
 	{
-		if (field in _properties)
-			ret[field] <- _properties[field];
+		local value = B.get(_properties, field);
+		if (value != null)
+			ret[field] <- value;
 	}
 	return ret;
+}
+
+// Modular Vanilla's morale callbacks (functions that change the Resolve of a morale check) in a properties object
+B.getCallbacks <- function( _properties )
+{
+	return "MV_MoraleCheckBraveryCallbacks" in _properties ? _properties.MV_MoraleCheckBraveryCallbacks : [];
 }
 
 B.begin <- function( _actor, _phase, _start )
@@ -101,6 +133,7 @@ B.record <- function( _skill, _properties, _call, _args )
 	local r = B.Recording;
 	r.Ran = true;
 	local before = B.snap(_properties);
+	local callbacksBefore = B.getCallbacks(_properties).len();
 	r.Depth++;
 	local result;
 	try
@@ -120,7 +153,7 @@ B.record <- function( _skill, _properties, _call, _args )
 	local changed = false;
 	foreach (field, old in before)
 	{
-		local now = _properties[field];
+		local now = B.get(_properties, field);
 		if (now == old)
 			continue;
 		if (B.isMult(field))
@@ -135,9 +168,12 @@ B.record <- function( _skill, _properties, _call, _args )
 		}
 		changed = true;
 	}
-	if (changed)
+	// Morale callbacks the skill added: kept, so the morale breakdown can name them
+	local callbacks = B.getCallbacks(_properties);
+	local added = callbacks.len() > callbacksBefore ? callbacks.slice(callbacksBefore) : null;
+	if (changed || added != null)
 	{
-		r.Steps.push({ Name = B.getSourceName(_skill), Changes = changes, Target = _properties });
+		r.Steps.push({ Name = B.getSourceName(_skill), Changes = changes, Target = _properties, Callbacks = added });
 	}
 	return result;
 }
@@ -320,7 +356,8 @@ local function multLine( _value, _text )
 // every flat change by name, then every multiplier by name. Whatever no skill accounts for is added as "other", so
 // the lines always add up to the value the game used. Null when nothing was recorded.
 // _field: e.g. "RangedSkill"; _multField: its multiplier, by default _field + "Mult" (e.g. "RangedSkillMult").
-// _suffix: put after each value, e.g. " per tile". _showStart: false leaves out the start value line.
+// _suffix: put after each value, e.g. " per tile". _showStart: false leaves out the start value line, null shows it
+// only when it is not 0.
 B.getStatLines <- function( _data, _entity, _properties, _field, _multField = null, _suffix = "", _showStart = true )
 {
 	if (_data == null || _properties == null || _entity == null || ::MSU.isNull(_entity))
@@ -334,6 +371,8 @@ B.getStatLines <- function( _data, _entity, _properties, _field, _multField = nu
 
 	// The chain: base properties -> current properties (update) -> properties for this attack (build)
 	local first = update != null ? update : build;
+	if (!(_field in first.Start) || !(multField in first.Start))
+		return null;
 	local start = first.Start[_field];
 	local startMult = first.Start[multField];
 
@@ -359,11 +398,11 @@ B.getStatLines <- function( _data, _entity, _properties, _field, _multField = nu
 	}
 
 	// What the skills do not account for: changes outside of any skill, or between the update and the attack
-	local otherAdd = _properties[_field] - sum;
-	local otherMult = product != 0 ? _properties[multField] / product : 1.0;
+	local otherAdd = B.get(_properties, _field) - sum;
+	local otherMult = product != 0 ? B.get(_properties, multField) / product : 1.0;
 
 	local ret = [];
-	if (_showStart)
+	if (_showStart == true || (_showStart == null && absf(start) >= 0.05))
 		ret.push({ Icon = B.BaseIcon, Text = "[b]" + B.num(start) + (update != null ? " base" : " before the attack") + "[/b]" });
 	if (absf(startMult - 1.0) >= 0.005)
 		ret.push(multLine(startMult, "base"));

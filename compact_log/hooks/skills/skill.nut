@@ -17,6 +17,7 @@
 			useFrame.LastAttackID = eventID;
 		local frame = CL.openFrame(eventID, [_user, _targetEntity]);
 		frame.TargetID = _targetEntity.getID();
+		frame.Skill = this;
 
 		local ret, error = null;
 		try
@@ -63,6 +64,7 @@
 		local before = { Stats = stats, AP = user.getActionPoints(), Fatigue = user.getFatigue() };
 		local frame = CL.openFrame(CL.newEventID(), target != null ? [user, target] : [user]);
 		frame.IsUse = true;
+		frame.Skill = this;
 		CL.beginBuffer();	// morale checks and the like inside it go after the head
 
 		local r, error = null;

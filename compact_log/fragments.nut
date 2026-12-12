@@ -343,7 +343,8 @@ CL.beginMoraleCheck <- function( _entity, _change, _difficulty, _type )
 		Support = null,
 		Chance = null,
 		Rolls = [],
-		RerollChance = _entity.getCurrentProperties().RerollMoraleChance
+		RerollChance = _entity.getCurrentProperties().RerollMoraleChance,
+		Breakdown = null	// { Lines, Chance }: where the numbers come from (morale_breakdown.nut), when the setting is on
 	};
 	try
 	{
@@ -354,6 +355,19 @@ CL.beginMoraleCheck <- function( _entity, _change, _difficulty, _type )
 		}
 	}
 	catch (e) {}
+
+	// Worked out before the check runs (and before the rolls are listened to): see morale_breakdown.nut
+	if (CL.getSetting("ShowBreakdown") && _entity.isPlacedOnMap() && (_entity.isPlayerControlled() || !_entity.isHiddenToPlayer()))
+	{
+		try
+		{
+			info.Breakdown = CL.getMoraleBreakdown(_entity, _change, _difficulty, _type, info.OldState);
+		}
+		catch (e)
+		{
+			::logWarning("Compact Combat Log: morale breakdown: " + e);
+		}
+	}
 
 	if (CL.MoraleChecks.len() == 0)
 	{
@@ -445,13 +459,24 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 	local chance = ::Math.round(_info.Chance);
 	local lines = [];
 	lines.push({ Icon = "ui/icons/special.png", Text = "Check: " + (_info.Change < 0 ? "lose morale" : _info.Change > 0 ? "gain morale" : "resist") + " (" + T.keyOf(::Const.MoraleCheckType, _info.Type) + ")" });
-	lines.push({ Icon = "ui/icons/bravery.png", Text = "Resolve: " + _info.Bravery });
-	lines.push({ Icon = null, Text = "Difficulty: " + ::Math.round(_info.Difficulty) });
-	if (_info.Threat != null && _info.Threat != 0)
-		lines.push({ Icon = null, Text = "Adjacent enemies: -" + _info.Threat });
-	if (_info.Support != null && _info.Support != 0)
-		lines.push({ Icon = null, Text = "Adjacent allies: +" + _info.Support });
-	lines.push({ Icon = "ui/icons/morale.png", Text = "Chance to pass: " + chance + "% (at most 95)" });
+	if (_info.Breakdown != null)
+	{
+		// Where the numbers come from, step by step, as for an attack's hit chance
+		lines.extend(_info.Breakdown.Lines);
+		local diff = _info.Chance - _info.Breakdown.Chance;
+		if (diff >= 1 || diff <= -1)
+			lines.push({ Icon = "ui/tooltips/warning.png", Text = CL.Breakdown.signed(diff) + " from something not listed" });
+	}
+	else
+	{
+		lines.push({ Icon = "ui/icons/bravery.png", Text = "Resolve: " + _info.Bravery });
+		lines.push({ Icon = null, Text = "Difficulty: " + ::Math.round(_info.Difficulty) });
+		if (_info.Threat != null && _info.Threat != 0)
+			lines.push({ Icon = null, Text = "Adjacent enemies: -" + _info.Threat });
+		if (_info.Support != null && _info.Support != 0)
+			lines.push({ Icon = null, Text = "Adjacent allies: +" + _info.Support });
+		lines.push({ Icon = "ui/icons/morale.png", Text = "Chance to pass: " + chance + "% (at most 95)" });
+	}
 	if (_info.Rolls.len() != 0)
 		lines.push({ Icon = T.Dice, Text = "Roll: " + _info.Rolls[0] + " (passes on " + chance + " or lower)" });
 	if (_info.Rolls.len() > 1 && _info.RerollChance > 0)

@@ -85,3 +85,58 @@
 		return r.Result;
 	}}.onDiscovered;
 });
+
+// What caused a morale check, so its details can name the parts of its difficulty (morale_breakdown.nut). Subclasses
+// override the death and fleeing reactions (assassins, nomads, ...), so those are hooked in every class.
+::CompactLog.HooksMod.hook("scripts/entity/tactical/actor", function(q) {
+	q.MV_checkMoraleOnDamageReceived = @(__original) { function MV_checkMoraleOnDamageReceived( _skill, _attacker, _hitInfo )
+	{
+		::CompactLog.pushMoraleCause({ Kind = "hit", EntityID = this.getID(), Attacker = _attacker });
+		try
+		{
+			__original(_skill, _attacker, _hitInfo);
+		}
+		catch (e)
+		{
+			::CompactLog.popMoraleCause();
+			throw e;
+		}
+		::CompactLog.popMoraleCause();
+	}}.MV_checkMoraleOnDamageReceived;
+});
+
+::CompactLog.HooksMod.hookTree("scripts/entity/tactical/actor", function(q) {
+	q.onOtherActorDeath = @(__original) { function onOtherActorDeath( _killer, _victim, _skill )
+	{
+		::CompactLog.pushMoraleCause({ Kind = "death", EntityID = this.getID(), Killer = _killer, Victim = _victim });
+		local ret;
+		try
+		{
+			ret = __original(_killer, _victim, _skill);
+		}
+		catch (e)
+		{
+			::CompactLog.popMoraleCause();
+			throw e;
+		}
+		::CompactLog.popMoraleCause();
+		return ret;
+	}}.onOtherActorDeath;
+
+	q.onOtherActorFleeing = @(__original) { function onOtherActorFleeing( _actor )
+	{
+		::CompactLog.pushMoraleCause({ Kind = "fleeing", EntityID = this.getID(), Actor = _actor });
+		local ret;
+		try
+		{
+			ret = __original(_actor);
+		}
+		catch (e)
+		{
+			::CompactLog.popMoraleCause();
+			throw e;
+		}
+		::CompactLog.popMoraleCause();
+		return ret;
+	}}.onOtherActorFleeing;
+});

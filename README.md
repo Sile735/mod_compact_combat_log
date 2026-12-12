@@ -23,7 +23,12 @@ Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173
 
     Anything no perk, effect or item accounts for shows as "other", so the lines always add up to the number the game used. With the setting off, the details show the game's own hit factors instead.
   - **Damage**: the damage dealt, how much of it ignores armor, the head multiplier, armor and hitpoints before and after, fatigue
-  - **Morale**: the Resolve, the difficulty, adjacent enemies and allies, the chance, the roll and the state before and after
+  - **Morale**: worked out like the hit chance, one short line per step, then the roll and the state before and after:
+    - the **Resolve**: the base value, then every perk, effect, injury and item that changed it, by name
+    - bonuses for **this kind of check** (losing or gaining morale, mental attacks), by name
+    - the **difficulty** and what caused it: a hit (`-20 hitpoints lost (50%)`), an ally or enemy falling (and how far away), an ally fleeing, **Rally the Troops** (`+24 40% of Hedge Knight's Resolve`, `-20 distance 2`), a skill, rallying while fleeing; and anything that scales it
+    - **adjacent enemies** (3 each, plus their Threat, by name) and **adjacent allies**
+    - the sum: `(62 + 15) - 12 - 11 + 3 = 57`
 - **More information than the normal log:**
   - morale checks that **pass** (the normal log only shows changes), with their chance and roll
   - remaining armor and hitpoints after each hit
@@ -77,6 +82,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.3.0**
+- **Morale checks show where the numbers come from**, like the hit chance of an attack: the Resolve with every perk, effect and item that changed it, the bonuses against this kind of check, the difficulty split into its causes (a hit, a death nearby, an ally fleeing, Rally the Troops and its distance, ...), the adjacent enemies and allies, and the sum. Part of the "Show where the numbers come from" setting.
 
 **0.2.2**
 - A killing blow now says so on the line: **DEAD** in red, or **Struck down** in gold for a brother who survives it, both bold and underlined, next to the icon.

@@ -12,7 +12,7 @@ page.addBooleanSetting("ShowRolls", true, "Show rolls",
 
 
 page.addBooleanSetting("ShowBreakdown", true, "Show where the numbers come from",
-	"In the details of an attack, list what makes up the attacker's skill and the target's defense: the base value, then every perk, effect, injury and item that raised or lowered it. Below that, the hit chance worked out step by step.\n\nSwitch off for shorter details. Takes effect with the next attack.");
+	"In the details of an attack, list what makes up the attacker's skill and the target's defense: the base value, then every perk, effect, injury and item that raised or lowered it. Below that, the hit chance worked out step by step.\n\nMorale checks get the same: the Resolve and what changed it, the difficulty and what caused it, adjacent enemies and allies, and the chance worked out step by step.\n\nSwitch off for shorter details. Takes effect with the next attack.");
 
 page.addBooleanSetting("ShowFlavourText", false, "Show descriptive lines",
 	"Keep the game's descriptive lines in an attack or skill, such as \"X's heavy throw knocks Y back\". They are left out by default, because the line already shows the same: the effects gained, who was knocked back and so on.");

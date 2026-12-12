@@ -289,6 +289,7 @@ CL.openFrame <- function( _eventID, _entities )
 		PrintedRoll = null,
 		UserID = null,
 		IsUse = false,			// a skill use (see the use hook); attacks inside it get their own lines
+		Skill = null,			// the skill used or attacking (names the cause of morale checks, morale_breakdown.nut)
 		LastAttackID = null,	// for a skill use: the event of the last attack made during it
 		Breakdown = null		// for an attack: what each skill added to its numbers (breakdown.nut), when the setting is on
 	};

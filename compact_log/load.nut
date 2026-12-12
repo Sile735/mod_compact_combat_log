@@ -2,6 +2,7 @@
 ::include("compact_log/core.nut");
 ::include("compact_log/text.nut");
 ::include("compact_log/breakdown.nut");
+::include("compact_log/morale_breakdown.nut");
 ::include("compact_log/fragments.nut");
 ::include("compact_log/tooltips.nut");
 ::include("compact_log/settings.nut");

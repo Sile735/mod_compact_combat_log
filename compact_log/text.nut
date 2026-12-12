@@ -12,6 +12,8 @@ CL.Text <- {
 	Negative = "#8f1e1e",
 	Muted = "#6e5e44",
 	Friendly = "#1e468f",
+	Dead = "#b01010",		// "DEAD" after a killing blow
+	StruckDown = "#9a6a00",	// "Struck down": out of the fight but alive
 	MoraleColors = [
 		"#8f1e1e",	// Fleeing
 		"#a5420b",	// Breaking

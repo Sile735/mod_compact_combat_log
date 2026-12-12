@@ -78,6 +78,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 
 ## Changelog
 
+**0.2.2**
+- A killing blow now says so on the line: **DEAD** in red, or **Struck down** in gold for a brother who survives it, both bold and underlined, next to the icon.
+
 **0.2.1**
 - Fix: a trait or injury could be listed several times in the attack details, balanced by an "other" line (e.g. three times "-5 Brute" and "+10 other" for a character with Nimble or Poise). Only the changes to the character's actual numbers are listed now.
 

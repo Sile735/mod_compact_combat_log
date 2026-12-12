@@ -220,7 +220,11 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 		if (_before.Item != null && line.find(" " + _before.Item.getName() + " is hit for [b]") != null && line.find("has been destroyed!") != null)
 			isArmorDestroyed = true;
 	}
+	if (_entity.getID() in CL.LastFatality && CL.LastFatality[_entity.getID()] == ::Const.FatalityType.Unconscious)
+		isStruckDown = true;
 	local deathText = isStruckDown ? "Struck down, but alive" : CL.getFatalityName(_entity.getID());
+	// On the line, a word next to the icon so dead and struck down can't be mixed up
+	local deathWord = isStruckDown ? T.color("[u][b]Struck down[/b][/u]", T.StruckDown) : T.color("[u][b]DEAD[/b][/u]", T.Dead);
 	local deathIcon = isStruckDown ? "ui/icons/days_wounded.png" : "ui/icons/obituary.png";
 	local hpAfter = isDead ? 0 : _entity.getHitpoints();
 	local armorAfter = isDead ? null : ::Math.floor(_entity.getArmor(_hitInfo.BodyPart));
@@ -257,7 +261,7 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 	foreach (s in newInjuries)
 		lines.push({ Icon = s.getIcon(), Text = "Injury: " + s.getName() });
 	if (isDead)
-		lines.push({ Icon = deathIcon, Text = deathText });
+		lines.push({ Icon = deathIcon, Text = T.color("[b]" + deathText + "[/b]", isStruckDown ? T.StruckDown : T.Dead) });
 
 	local title = _entity.getName() + (isHead ? " is hit in the head" : " is hit");
 	local record = CL.addRecord(title, lines);
@@ -284,7 +288,7 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 	foreach (s in newInjuries)
 		text += " " + T.skill(s, _entity);
 	if (isDead)
-		text += " " + T.recordIcon(deathIcon, record);
+		text += " " + T.recordIcon(deathIcon, record) + deathWord;
 
 	CL.send(_eventID, text, isDead ? "kill" : "damage", CL.sideOf(_entity), CL.getCurrentFrame() != null ? "hit" : "other");
 	CL.sendExtras(_eventID, extras);

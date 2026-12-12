@@ -22,7 +22,11 @@
 		}
 		B.Recording = null;
 		if (recording.Ran)
+		{
+			// The update's result is the actor's new current properties; changes to any other object were scratch work
+			B.keepStepsOn(recording, actor.getCurrentProperties());
 			B.LastUpdate = recording;
+		}
 	}}.update;
 
 	// The attacker's properties for one attack: recorded while an attack of the compact log is being made

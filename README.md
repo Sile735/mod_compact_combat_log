@@ -78,6 +78,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 
 ## Changelog
 
+**0.2.1**
+- Fix: a trait or injury could be listed several times in the attack details, balanced by an "other" line (e.g. three times "-5 Brute" and "+10 other" for a character with Nimble or Poise). Only the changes to the character's actual numbers are listed now.
+
 **0.2.0**
 - Attack details show where the numbers come from: the attacker's skill and the target's defense from their base value through every perk, effect, injury, morale state and item (by the item's name), the shield, soft cap and surround steps, the distance penalty with its per-tile sources, height, stray shots, and the sum that gives the chance. New setting "Show where the numbers come from" (on by default); off gives the 0.1.1 details back.
 

@@ -5,6 +5,8 @@
 // finished properties only hold the total. To know who added what, each skill's change is measured while it runs:
 // - hooks/skills/skill_breakdown.nut wraps onUpdate, onAfterUpdate, onAnySkillUsed and onBeingAttacked of every skill.
 //   While a recording is open for that skill's actor, the watched fields are compared before and after the call.
+//   Only changes to the properties object being built count (see keepStepsOn): skills that run other skills on a
+//   scratch copy (Nimble, Poise, previews) would otherwise list those skills again.
 // - hooks/skills/skill_container.nut opens the recordings:
 //   - "update": the actor's current properties being rebuilt from the base properties (onUpdate + onAfterUpdate).
 //     The attack hook forces one such rebuild for the attacker and the target right before the attack.
@@ -60,7 +62,7 @@ B.begin <- function( _actor, _phase, _start )
 		ActorID = _actor.getID(),
 		Phase = _phase,
 		Start = _start,		// the watched fields before any skill ran
-		Steps = [],			// [{ Name, Changes = { field = difference or ratio } }]
+		Steps = [],			// [{ Name, Changes = { field = difference or ratio }, Target = the properties object changed }]
 		Depth = 0,			// > 0 while a recorded skill function runs (a base class version it calls is not counted again)
 		Ran = false,		// true once any skill function ran for it (an update can be skipped by the game)
 		Props = null		// for "use" and "defense": the properties object that was built
@@ -135,9 +137,29 @@ B.record <- function( _skill, _properties, _call, _args )
 	}
 	if (changed)
 	{
-		r.Steps.push({ Name = B.getSourceName(_skill), Changes = changes });
+		r.Steps.push({ Name = B.getSourceName(_skill), Changes = changes, Target = _properties });
 	}
 	return result;
+}
+
+// Keeps only the steps that changed _properties, the properties the recording was about (the actor's new current
+// properties, or the properties a build returned), and drops the references to the properties objects.
+// Some skills run other skills' functions on a scratch copy to work something out: Nimble and Poise run every trait
+// and permanent injury on a copy of the base properties to find their armor weight limit, MSU and Modular Vanilla
+// previews rebuild copies, a property build or update can happen inside another one. Those calls change other
+// objects than the one being built, so without this a trait like Brute would be listed once per such call.
+B.keepStepsOn <- function( _recording, _properties )
+{
+	local kept = [];
+	foreach (step in _recording.Steps)
+	{
+		if (step.Target == _properties)
+		{
+			delete step.Target;
+			kept.push(step);
+		}
+	}
+	_recording.Steps = kept;
 }
 
 // Rebuilds the current properties of _entity while recording it. Returns the recording, or null when the game skipped
@@ -201,6 +223,7 @@ B.recordBuild <- function( _data, _actor, _phase, _container, _call, _args )
 	}
 	B.Recording = null;
 
+	B.keepStepsOn(recording, result);
 	recording.Props = result;
 	_data.Builds.push(recording);
 	while (_data.Builds.len() > B.MaxBuilds)

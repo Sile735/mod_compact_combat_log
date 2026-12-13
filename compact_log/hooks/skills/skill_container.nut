@@ -6,11 +6,15 @@
 	{
 		local B = ::CompactLog.Breakdown;
 		local actor = this.m.Actor;
+		// Any rebuild makes the actor's kept morale recording out of date (morale_breakdown.nut)
+		if (actor != null && !::MSU.isNull(actor) && (actor.getID() in B.MoraleUpdates))
+			delete B.MoraleUpdates[actor.getID()];
 		if (B.WantUpdate == null || B.Recording != null || actor == null || ::MSU.isNull(actor) || actor.getID() != B.WantUpdate)
 			return __original();
 
 		B.WantUpdate = null;	// one recording per request, even if a skill triggers another update inside
-		local recording = B.begin(actor, "update", B.snap(actor.getBaseProperties()));
+		local fields = B.WantFields;
+		local recording = B.begin(actor, "update", B.snap(actor.getBaseProperties(), fields), fields);
 		try
 		{
 			__original();

@@ -39,7 +39,7 @@ Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173
 - **No repeated words:** the game's descriptive lines ("X's heavy throw knocks Y back") are left out, since the line already shows the effects and the knock back. A setting keeps them. Anything else written during an attack (by the game or other mods) stays in the same line, in italics.
 - **Filters and search** in a small strip at the bottom right of the log:
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.
-  - The magnifier opens a search box: only lines with your text stay (a name, a skill, an injury). While you type, the game's hotkeys are off; Enter goes back to the battle, Escape closes the search.
+  - The magnifier opens a search box: only lines with your text stay (a name, a skill, an injury), with the text marked in yellow. While you type, the game's hotkeys are off; Enter goes back to the battle, Escape closes the search.
   - The log can still be made bigger with its usual button.
 - **Kills at a glance**: a skull for a kill (with **DEAD** in red for one of your brothers, a plain "dead" for anyone else), a red cross for a brother struck down (alive, with a permanent injury). Hover for how it happened (decapitated, smashed, ...).
 - **Destroyed armor** shows as the piece's own picture, crossed out.
@@ -82,6 +82,10 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.3.1**
+- Search marks your text in yellow in every line it finds, like a highlighter on the page.
+- Fix: large battles could lag hard when a death or a rout made many characters check morale at once. The morale details are now worked out much faster, only for checks that actually happen, and once per character until something changes their stats. They read exactly as before.
 
 **0.3.0**
 - **Morale checks show where the numbers come from**, like the hit chance of an attack: the Resolve with every perk, effect and item that changed it, the bonuses against this kind of check, the check's bonus or penalty (the game's "difficulty") split into its causes (a hit, a death nearby, an ally fleeing, Rally the Troops and its distance, ...), the adjacent enemies and allies, and the sum. Part of the "Show where the numbers come from" setting.

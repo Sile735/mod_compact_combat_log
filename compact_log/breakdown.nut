@@ -34,10 +34,12 @@ local B = {
 
 	Recording = null,	// the open recording: { ActorID, Phase, Start, Steps, Depth, Ran, Props }
 	WantUpdate = null,	// entity ID whose next skill_container.update is to be recorded
+	WantFields = null,	// the fields that recording measures (null: all of Fields)
 	LastUpdate = null,	// result of that recording, picked up by recordUpdate
 	MaxBuilds = 8		// recordings of property builds kept per attack (an attack builds them once or twice)
 };
 CL.Breakdown <- B;
+B.MoraleUpdates <- {};	// entity ID -> { check type -> recording }: kept until the entity's properties are rebuilt
 
 // ---------------------------------------------------------------- recording
 
@@ -49,6 +51,20 @@ foreach (name in ["MoraleCheckBravery", "MoraleCheckBraveryMult", "PositiveMoral
 		B.Fields.push(name + "#" + i);
 }
 
+// "MoraleCheckBravery#1" -> ["MoraleCheckBravery", 1]; "Bravery" -> null. Worked out once per field name: B.get runs
+// thousands of times while a rebuild is recorded.
+B.FieldParts <- {};
+
+local function fieldParts( _field )
+{
+	if (_field in B.FieldParts)
+		return B.FieldParts[_field];
+	local idx = _field.find("#");
+	local parts = idx == null ? null : [_field.slice(0, idx), _field.slice(idx + 1).tointeger()];
+	B.FieldParts[_field] <- parts;
+	return parts;
+}
+
 B.isMult <- function( _field )
 {
 	return _field.find("Mult") != null;
@@ -58,22 +74,21 @@ B.isMult <- function( _field )
 // "MoraleCheckBravery#1" is entry 1 of that array
 B.get <- function( _properties, _field )
 {
-	local idx = _field.find("#");
-	if (idx == null)
+	local parts = fieldParts(_field);
+	if (parts == null)
 		return _field in _properties ? _properties[_field] : null;
-	local name = _field.slice(0, idx);
-	if (!(name in _properties))
+	if (!(parts[0] in _properties))
 		return null;
-	local arr = _properties[name];
-	local i = _field.slice(idx + 1).tointeger();
+	local arr = _properties[parts[0]];
+	local i = parts[1];
 	return typeof arr == "array" && i < arr.len() ? arr[i] : null;
 }
 
-// The watched fields of a properties object, as plain numbers
-B.snap <- function( _properties )
+// The watched fields of a properties object (or only _fields), as plain numbers
+B.snap <- function( _properties, _fields = null )
 {
 	local ret = {};
-	foreach (field in B.Fields)
+	foreach (field in (_fields != null ? _fields : B.Fields))
 	{
 		local value = B.get(_properties, field);
 		if (value != null)
@@ -88,10 +103,11 @@ B.getCallbacks <- function( _properties )
 	return "MV_MoraleCheckBraveryCallbacks" in _properties ? _properties.MV_MoraleCheckBraveryCallbacks : [];
 }
 
-B.begin <- function( _actor, _phase, _start )
+B.begin <- function( _actor, _phase, _start, _fields = null )
 {
 	B.Recording = {
 		ActorID = _actor.getID(),
+		Fields = _fields,	// the fields measured around each skill function (null: all of Fields)
 		Phase = _phase,
 		Start = _start,		// the watched fields before any skill ran
 		Steps = [],			// [{ Name, Changes = { field = difference or ratio }, Target = the properties object changed }]
@@ -132,7 +148,7 @@ B.record <- function( _skill, _properties, _call, _args )
 {
 	local r = B.Recording;
 	r.Ran = true;
-	local before = B.snap(_properties);
+	local before = B.snap(_properties, r.Fields);
 	local callbacksBefore = B.getCallbacks(_properties).len();
 	r.Depth++;
 	local result;
@@ -201,11 +217,13 @@ B.keepStepsOn <- function( _recording, _properties )
 // Rebuilds the current properties of _entity while recording it. Returns the recording, or null when the game skipped
 // the rebuild (the container was already updating, the entity is dead).
 // The rebuild itself is what the game does after nearly every action, so forcing one changes nothing by itself.
-B.recordUpdate <- function( _entity )
+// _fields: measure only these fields (much faster; the recording then only explains these), null for all of Fields.
+B.recordUpdate <- function( _entity, _fields = null )
 {
 	if (_entity == null || ::MSU.isNull(_entity) || !_entity.isAlive())
 		return null;
 	B.WantUpdate = _entity.getID();
+	B.WantFields = _fields;
 	B.LastUpdate = null;
 	try
 	{
@@ -214,9 +232,11 @@ B.recordUpdate <- function( _entity )
 	catch (e)
 	{
 		B.WantUpdate = null;
+		B.WantFields = null;
 		throw e;
 	}
 	B.WantUpdate = null;
+	B.WantFields = null;
 	local ret = B.LastUpdate;
 	B.LastUpdate = null;
 	return ret;

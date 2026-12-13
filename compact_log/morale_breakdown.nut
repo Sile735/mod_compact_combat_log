@@ -33,6 +33,39 @@ CL.popMoraleCause <- function()
 		CL.MoraleCauses.pop();
 }
 
+// The fields a morale check of type _type reads, so the rebuild is measured only for these
+local MoraleFieldsOfType = {};
+local function moraleFields( _type )
+{
+	if (!(_type in MoraleFieldsOfType))
+	{
+		local fields = ["Bravery", "BraveryMult", "MoraleEffectMult"];
+		foreach (name in ["MoraleCheckBravery", "MoraleCheckBraveryMult", "PositiveMoraleCheckBravery", "PositiveMoraleCheckBraveryMult", "NegativeMoraleCheckBravery", "NegativeMoraleCheckBraveryMult"])
+			fields.push(name + "#" + _type);
+		MoraleFieldsOfType[_type] <- fields;
+	}
+	return MoraleFieldsOfType[_type];
+}
+
+// The recording of the entity's last rebuild, for a check of type _type. A death makes every character on the field
+// check morale, and a flight makes all its allies check again: the rebuild is recorded once per character and kept
+// until anything rebuilds its properties (hooks/skills/skill_container.nut), since until then it would come out the same.
+local function getMoraleUpdate( _entity, _type )
+{
+	local B = ::CompactLog.Breakdown;
+	local id = _entity.getID();
+	if ((id in B.MoraleUpdates) && (_type in B.MoraleUpdates[id]))
+		return B.MoraleUpdates[id][_type];
+	local update = B.recordUpdate(_entity, moraleFields(_type));
+	if (update != null)
+	{
+		if (!(id in B.MoraleUpdates))
+			B.MoraleUpdates[id] <- {};
+		B.MoraleUpdates[id][_type] <- update;
+	}
+	return update;
+}
+
 local function absf( _x )
 {
 	return _x < 0 ? -_x : _x;
@@ -200,7 +233,7 @@ local function getMultLines( _data, _entity, _properties, _field )
 CL.getMoraleBreakdown <- function( _entity, _change, _difficulty, _type, _oldState )
 {
 	local data = { Updates = {}, Builds = [] };
-	local update = B.recordUpdate(_entity);
+	local update = getMoraleUpdate(_entity, _type);
 	if (update != null)
 		data.Updates[_entity.getID()] <- update;
 	local p = _entity.getCurrentProperties();

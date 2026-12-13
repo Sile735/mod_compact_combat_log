@@ -358,8 +358,11 @@ CL.beginMoraleCheck <- function( _entity, _change, _difficulty, _type )
 	}
 	catch (e) {}
 
-	// Worked out before the check runs (and before the rolls are listened to): see morale_breakdown.nut
-	if (CL.getSetting("ShowBreakdown") && _entity.isPlacedOnMap() && (_entity.isPlayerControlled() || !_entity.isHiddenToPlayer()))
+	// Worked out before the check runs (and before the rolls are listened to): see morale_breakdown.nut.
+	// Not for checks the game will skip (no morale, already fleeing, already confident, ...): nothing is shown for them.
+	local isValid = true;
+	try { isValid = _entity.MV_isMoraleCheckValid(_change, _type); } catch (e) {}
+	if (isValid && CL.getSetting("ShowBreakdown") && _entity.isPlacedOnMap() && (_entity.isPlayerControlled() || !_entity.isHiddenToPlayer()))
 	{
 		try
 		{

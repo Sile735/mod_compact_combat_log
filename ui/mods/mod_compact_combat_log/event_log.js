@@ -182,11 +182,108 @@ TacticalScreenTopbarEventLogModule.prototype.CL_setSearch = function (_text)
 	this.mEventsListContainer.scrollListToBottom();
 };
 
-// Lines without the searched text are hidden (names, skills, effects: everything written in the line)
+// Lines without the searched text are hidden (names, skills, effects: everything written in the line);
+// in the lines that stay, every place the text appears is marked
 TacticalScreenTopbarEventLogModule.prototype.CL_applySearch = function (_line)
 {
 	var isMatch = !this.mCLSearch || _line.text().toLowerCase().indexOf(this.mCLSearch) !== -1;
 	_line.toggleClass("cl-search-miss", !isMatch);
+	CompactLog.unmark(_line[0]);
+	if (this.mCLSearch && isMatch)
+	{
+		CompactLog.mark(_line[0], this.mCLSearch);
+	}
+};
+
+// Takes the marks out of a line: their text goes back where it was
+CompactLog.unmark = function (_element)
+{
+	var marks = _element.querySelectorAll("span.cl-hl");
+	for (var i = 0; i < marks.length; ++i)
+	{
+		var mark = marks[i];
+		var parent = mark.parentNode;
+		parent.replaceChild(document.createTextNode(mark.textContent), mark);
+		parent.normalize();
+	}
+};
+
+// Marks every place _search (lower case) appears in the text of _element. A match can run across colored parts
+// (a name and the word after it): each text piece it covers gets its own mark.
+CompactLog.mark = function (_element, _search)
+{
+	var nodes = [];
+	var collect = function (_node)
+	{
+		for (var child = _node.firstChild; child !== null; child = child.nextSibling)
+		{
+			if (child.nodeType === 3)
+			{
+				nodes.push(child);
+			}
+			else if (child.nodeType === 1)
+			{
+				collect(child);
+			}
+		}
+	};
+	collect(_element);
+
+	var full = "";
+	var starts = [];
+	nodes.forEach(function (_node)
+	{
+		starts.push(full.length);
+		full += _node.nodeValue;
+	});
+	full = full.toLowerCase();
+
+	// The ranges to mark, in each text piece
+	var ranges = nodes.map(function () { return []; });
+	var at = full.indexOf(_search);
+	while (at !== -1)
+	{
+		var end = at + _search.length;
+		for (var i = 0; i < nodes.length; ++i)
+		{
+			var from = Math.max(at, starts[i]);
+			var to = Math.min(end, starts[i] + nodes[i].nodeValue.length);
+			if (from < to)
+			{
+				ranges[i].push([from - starts[i], to - starts[i]]);
+			}
+		}
+		at = full.indexOf(_search, end);
+	}
+
+	nodes.forEach(function (_node, _i)
+	{
+		var list = ranges[_i];
+		if (list.length === 0)
+		{
+			return;
+		}
+		var text = _node.nodeValue;
+		var pieces = document.createDocumentFragment();
+		var done = 0;
+		list.forEach(function (_range)
+		{
+			if (_range[0] > done)
+			{
+				pieces.appendChild(document.createTextNode(text.substring(done, _range[0])));
+			}
+			var mark = document.createElement("span");
+			mark.className = "cl-hl";
+			mark.appendChild(document.createTextNode(text.substring(_range[0], _range[1])));
+			pieces.appendChild(mark);
+			done = _range[1];
+		});
+		if (done < text.length)
+		{
+			pieces.appendChild(document.createTextNode(text.substring(done)));
+		}
+		_node.parentNode.replaceChild(pieces, _node);
+	});
 };
 
 CompactLog.destroyDIV = TacticalScreenTopbarEventLogModule.prototype.destroyDIV;

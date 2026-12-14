@@ -41,6 +41,10 @@ Screenshots:
   - effects **gained or lost** during the attack, by the attacker, the target and anyone next to them (Staggered, Dazed, Shieldwall ended, ...), and who was **knocked back** or **pulled**
   - shield damage and what is left of the shield
   - rerolled defense rolls
+
+ <img width="393" height="590" alt="image" src="https://github.com/user-attachments/assets/f24e312c-217a-4c69-a08b-118a972f0349" />
+
+
 - **No repeated words:** the game's descriptive lines ("X's heavy throw knocks Y back") are left out, since the line already shows the effects and the knock back. A setting keeps them. Anything else written during an attack (by the game or other mods) stays in the same line, in italics.
 - **Filters and search** in a small strip at the bottom right of the log:
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.

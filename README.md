@@ -6,6 +6,15 @@ A **Battle Brothers** mod that turns each attack in the combat log into **one li
 Hedge Knight » Smite » Orc Warrior  ◎75% ⚄33 · ⛨ ▣-210(90) ♥-27(173) · Staggered · ⚑62% ⚄71 Wavering
 ```
 
+Screenshots:
+
+<img width="1072" height="628" alt="image" src="https://github.com/user-attachments/assets/5fb83143-5d0e-4c9e-85fb-688bd9bd1c5d" />
+
+Search Bar:
+
+<img width="1043" height="643" alt="image" src="https://github.com/user-attachments/assets/b3fe49a4-38f7-448a-ad8a-085066541b85" />
+
+
 ---
 
 ## Features

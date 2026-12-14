@@ -10,10 +10,6 @@ Screenshots:
 
 <img width="1072" height="628" alt="image" src="https://github.com/user-attachments/assets/5fb83143-5d0e-4c9e-85fb-688bd9bd1c5d" />
 
-Search Bar:
-
-<img width="1043" height="643" alt="image" src="https://github.com/user-attachments/assets/b3fe49a4-38f7-448a-ad8a-085066541b85" />
-
 
 ---
 
@@ -56,6 +52,12 @@ Search Bar:
 - **Less noise**: "Not enough Action Points!" and "Too much fatigue!" are left out (the game already shows them where you clicked), heals become `♥+5`, and there are no blank lines between entries.
 - Damage and morale outside attacks (bleeding, an ally dying at the end of a turn) get their own compact line.
 - Hidden enemies stay hidden: the line only shows what the normal log would show.
+
+Search Bar:
+
+<img width="1043" height="643" alt="image" src="https://github.com/user-attachments/assets/b3fe49a4-38f7-448a-ad8a-085066541b85" />
+
+
 
 ## Settings
 

@@ -28,6 +28,7 @@ local B = {
 		"RangedDefense", "RangedDefenseMult",
 		"HitChanceAdditionalWithEachTile", "HitChanceWithEachTileMult",
 		"TotalAttackToHitMult", "TotalDefenseToHitMult",
+		"OffensiveReachIgnore", "DefensiveReachIgnore",		// Reforged's Reach, see nameReachStep
 		// Morale checks (morale_breakdown.nut). Entries of per-check-type arrays are written "Array#index", see B.get.
 		"Bravery", "BraveryMult", "MoraleEffectMult"
 	],
@@ -110,7 +111,7 @@ B.begin <- function( _actor, _phase, _start, _fields = null )
 		Fields = _fields,	// the fields measured around each skill function (null: all of Fields)
 		Phase = _phase,
 		Start = _start,		// the watched fields before any skill ran
-		Steps = [],			// [{ Name, Changes = { field = difference or ratio }, Target = the properties object changed }]
+		Steps = [],			// [{ ID, Name, Changes = { field = difference or ratio }, Target = the properties object changed }]
 		Depth = 0,			// > 0 while a recorded skill function runs (a base class version it calls is not counted again)
 		Ran = false,		// true once any skill function ran for it (an update can be skipped by the game)
 		Props = null		// for "use" and "defense": the properties object that was built
@@ -189,7 +190,7 @@ B.record <- function( _skill, _properties, _call, _args )
 	local added = callbacks.len() > callbacksBefore ? callbacks.slice(callbacksBefore) : null;
 	if (changed || added != null)
 	{
-		r.Steps.push({ Name = B.getSourceName(_skill), Changes = changes, Target = _properties, Callbacks = added });
+		r.Steps.push({ ID = _skill.getID(), Name = B.getSourceName(_skill), Changes = changes, Target = _properties, Callbacks = added });
 	}
 	return result;
 }
@@ -443,6 +444,74 @@ B.getStatLines <- function( _data, _entity, _properties, _field, _multField = nu
 	return ret;
 }
 
+// Where a flat field's value came from, as terms of a sum: " - 3 shield", " + 1 Nimble". _sign: 1 adds, -1 subtracts.
+// _shieldName: the source with this name is called "shield".
+local function getSourceTerms( _data, _entity, _properties, _field, _sign, _shieldName = null )
+{
+	local id = _entity.getID();
+	local ret = "";
+	local rest = B.get(_properties, _field);
+	foreach (rec in [id in _data.Updates ? _data.Updates[id] : null, findBuild(_data, _properties)])
+	{
+		if (rec == null)
+			continue;
+		foreach (step in rec.Steps)
+		{
+			if (!(_field in step.Changes))
+				continue;
+			local value = step.Changes[_field];
+			rest -= value;
+			ret += B.term(value * _sign) + " " + (step.Name == _shieldName ? "shield" : step.Name);
+		}
+	}
+	if (absf(rest) >= 0.05)
+		ret += B.term(rest * _sign) + " other";
+	return ret;
+}
+
+// Reforged's Reach: names its change to Melee Skill with the calculation behind it, from the attacker's side:
+//   +5 Reach Advantage 1 (8 - 5 - 2 shield)
+//   -9 Reach Advantage -2 (4 - 7 + 1 Nimble)
+// Same steps as Reforged's rf_reach.onAnySkillUsed. That only changes Melee Skill while some advantage is left after
+// what either side ignores, so the sum in brackets never needs a limit. If the result is not the change that was
+// recorded (another mod changed the Reach rules), the line keeps the plain name of the skill.
+B.nameReachStep <- function( _data, _user, _target, _p, _pd )
+{
+	local build = findBuild(_data, _p);
+	if (build == null || !("Reforged" in ::getroottable()) || !("Reach" in ::Reforged))
+		return;
+	foreach (step in build.Steps)
+	{
+		if (step.ID != "special.rf_reach" || !("MeleeSkill" in step.Changes))
+			continue;
+
+		local mine = _p.getReach();
+		local theirs = _pd.getReach();
+		local isAhead = mine > theirs;
+		local diff = mine - theirs + (isAhead ? -_pd.DefensiveReachIgnore : _p.OffensiveReachIgnore);
+		local n = ::Math.abs(diff);
+		local bonus = n * (isAhead ? _p : _pd).BonusPerReachAdvantage;
+		for (local i = 0; i < n; i++)
+			bonus += ::Math.max(1, ::Reforged.Reach.BonusPerReach - i);
+		if (absf((isAhead ? bonus : -bonus) - step.Changes.MeleeSkill) >= 0.05)
+			return;
+
+		local ignored;
+		if (isAhead)
+		{
+			local shield = _target.getItems().getItemAtSlot(::Const.ItemSlot.Offhand);
+			local shieldName = shield != null && shield.isItemType(::Const.Items.ItemType.Shield) ? shield.getName() : null;
+			ignored = getSourceTerms(_data, _target, _pd, "DefensiveReachIgnore", -1, shieldName);
+		}
+		else
+		{
+			ignored = getSourceTerms(_data, _user, _p, "OffensiveReachIgnore", 1);
+		}
+		step.Name = "Reach Advantage " + B.num(diff) + " (" + B.num(mine) + " - " + B.num(theirs) + ignored + ")";
+		return;
+	}
+}
+
 // The steps actor.getDefense takes on top of the defense properties, each as its own line, in the game's order:
 // a shield that does not count against this attack (skills that ignore shields), half value above the soft cap,
 // and in melee the surround penalty (per surrounding enemy: the attacker's surround bonus minus the target's
@@ -536,6 +605,11 @@ B.getAttackLines <- function( _skill, _attackInfo, _data, _defense )
 	local skillField = isRanged ? "RangedSkill" : "MeleeSkill";
 	local skill = p[skillField] * p[skillField + "Mult"];
 	ret.push({ Icon = isRanged ? "ui/icons/ranged_skill.png" : "ui/icons/melee_skill.png", Text = "[b]" + (isRanged ? "Ranged Skill " : "Melee Skill ") + B.num(skill) + "[/b]" });
+	if (!isRanged)
+	{
+		try { B.nameReachStep(_data, user, target, p, pd); }
+		catch (e) { ::logWarning("Compact Combat Log: Reach: " + e); }
+	}
 	local lines = B.getStatLines(_data, user, p, skillField);
 	if (lines != null)
 		ret.extend(lines);

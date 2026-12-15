@@ -22,6 +22,7 @@ Screenshots:
   - **Skills, effects and injuries**: their normal tooltips
   - **Hit chance**: the attacker's skill, the target's defense, the chance and the roll. With **where the numbers come from** (on by default), one short line per step:
     - the skill and the defense: the base value, then every perk, effect, injury, morale state and item that changed it, by name (`+4 Strength in Numbers`, `+25 Kite Shield`, `×0.7 Nighttime`)
+    - **Reach** (Reforged) with its calculation: your Reach, the target's, and what a shield or perk ignores (`+5 Reach Advantage 1 (8 - 5 - 2 shield)`, `-9 Reach Advantage -2 (4 - 7 + 1 Nimble)`)
     - the game's own defense steps: a shield that does not count against the attack, defense above 50 counting half, being surrounded
     - the distance penalty with its per-tile sources, height, stray shots
     - the sum: `89 - 1 - 84 - 10 = -6 → 5 - 15 = -10, minimum 5%`
@@ -97,6 +98,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.3.2**
+- The Reach bonus or penalty in the attack details shows its calculation: your Reach minus the target's, minus what their shield ignores, e.g. `+5 Reach Advantage 1 (8 - 5 - 2 shield)`. Against longer Reach it is negative, with any perk that ignores part of it named.
 
 **0.3.1**
 - Search marks your text in yellow in every line it finds, like a highlighter on the page.

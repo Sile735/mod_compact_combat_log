@@ -10,6 +10,7 @@ local howTo = "\n\nLit: shown. Click to hide them, click again to show them.\nRi
 		miss = ::MSU.Class.BasicTooltip("Misses", "Attacks that missed or only struck a shield." + howTo),
 		skill = ::MSU.Class.BasicTooltip("Skills", "Skills used without an attack, like Shieldwall or Rally the Troops." + howTo),
 		morale = ::MSU.Class.BasicTooltip("Morale", "Morale checks that happen on their own, outside of attacks and skills." + howTo),
+		collapseMorale = ::MSU.Class.BasicTooltip("Open or close morale checks", "Closed, the morale checks of each line are folded into a short summary; hover it to see who, with their chance and roll.\n\nClick here to open or close them in every line, or click the summary of a line for that line only.\n\nHow they start is set in the mod's settings."),
 		other = ::MSU.Class.BasicTooltip("Other", "Everything else: enemies sighted, turns, bleeding and the like." + howTo),
 		ally = ::MSU.Class.BasicTooltip("Your side", "What your men and their allies do." + howTo),
 		enemy = ::MSU.Class.BasicTooltip("Enemies", "What your enemies do." + howTo)

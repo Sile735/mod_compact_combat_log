@@ -470,7 +470,9 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 		outcome = isGood ? T.color("resisted", T.Positive) : T.color("failed", T.Negative);
 	}
 
-	if (!isChanged && _info.Change != 0 && !CL.getSetting("ShowPassedMorale"))
+	// Only what went wrong, and morale that rises: not "held", "no change" or "resisted"
+	local isFailed = _info.Change <= 0 && !isGood;
+	if (!isChanged && !isFailed && CL.getSetting("OnlyFailedMorale"))
 	{
 		CL.sendExtras(_eventID, extras);
 		return;
@@ -512,6 +514,8 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 		text += T.recordIcon(T.Dice, record) + T.color(_info.Rolls[0] + "", isGood ? T.Positive : T.Negative);
 	text += " " + outcome;
 
+	local details = chance + "%" + (_info.Rolls.len() != 0 ? ", rolled " + _info.Rolls[0] : "") + ": " + (isChanged ? ::Const.MoraleStateName[_info.OldState] + " to " + ::Const.MoraleStateName[newState] : "stays " + ::Const.MoraleStateName[newState]);
+	CL.addMoraleCheck(_eventID, _entity, CL.getMoraleOutcome(_info.Change, isGood), details);
 	CL.send(_eventID, text, "morale", CL.sideOf(_entity), "morale");
 	CL.sendExtras(_eventID, extras);
 }

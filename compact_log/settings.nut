@@ -4,8 +4,12 @@ local page = ::CompactLog.Mod.ModSettings.addPage("General");
 page.addBooleanSetting("Enabled", true, "Compact combat log",
 	"Merge the lines of one attack (roll, damage, injury, morale, kill, effects) into a single line with icons. Hover any part of a line for its details.\n\nSwitch off to get the normal combat log back. Takes effect with the next log entry.");
 
-page.addBooleanSetting("ShowPassedMorale", true, "Show passed morale checks",
-	"Also show morale checks that changed nothing, with their chance and roll. The normal combat log only mentions morale when it changes.");
+// Not the ID of the old "ShowPassedMorale": its saved value would keep the old default for everyone who had it
+page.addBooleanSetting("OnlyFailedMorale", true, "Show only failed morale checks",
+	"Leave out morale checks that were passed, and those that changed nothing. Failed checks stay, and so does anyone whose morale rises.\n\nSwitch off to see every check with its chance and roll.");
+
+page.addBooleanSetting("CollapseMorale", true, "Start with morale checks collapsed",
+	"The morale checks of a line are folded into a short summary, such as \"3 allies failed\". Hover it to see who, click it to open or close the checks.\n\nSwitch off to have them open from the start. Either way, the button next to the morale filter at the bottom of the log opens or closes them all.");
 
 page.addBooleanSetting("ShowRolls", true, "Show rolls",
 	"Show the hit chance and the roll in the line, the roll behind a die. When off, only the hit chance is shown; the roll stays in the tooltip.");

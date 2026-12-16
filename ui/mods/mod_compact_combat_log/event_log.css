@@ -244,6 +244,77 @@
 	display: none;
 }
 
+/* ---------------------------------------------------------------- morale checks folded into a summary */
+
+.tactical-screen .topbar-event-log-module .entry.cl-entry .cl-morale-summary
+{
+	cursor: pointer;
+}
+
+.tactical-screen .topbar-event-log-module .entry.cl-entry .cl-morale-summary:hover .cl-arrow
+{
+	opacity: 0.6;
+}
+
+/* The words only stand in for the checks while those are folded */
+.tactical-screen .topbar-event-log-module .entry.cl-entry .cl-morale-text
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module .entry.cl-entry.is-morale-collapsed .cl-morale-text
+{
+	display: inline;
+}
+
+.tactical-screen .topbar-event-log-module .entry.cl-entry.is-morale-collapsed .cl-morale
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module .entry.cl-entry.is-morale-collapsed.cl-morale-found .cl-morale
+{
+	display: inline;
+}
+
+/* Drawn arrow: down when open, to the right when folded */
+.tactical-screen .topbar-event-log-module .cl-arrow
+{
+	display: inline-block;
+	width: 0;
+	height: 0;
+	vertical-align: middle;
+	border-left: 0.4rem solid transparent;
+	border-right: 0.4rem solid transparent;
+	border-top: 0.6rem solid #6e5e44;
+	border-bottom: 0;
+}
+
+.tactical-screen .topbar-event-log-module .entry.cl-entry.is-morale-collapsed .cl-arrow,
+.tactical-screen .topbar-event-log-module .cl-collapse-button.is-collapsed .cl-arrow
+{
+	border-top: 0.4rem solid transparent;
+	border-bottom: 0.4rem solid transparent;
+	border-left: 0.6rem solid #6e5e44;
+	border-right: 0;
+}
+
+.tactical-screen .topbar-event-log-module .cl-collapse-button
+{
+	width: 2.0rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-collapse-button .cl-arrow
+{
+	border-top-color: #e8d8b0;
+}
+
+.tactical-screen .topbar-event-log-module .cl-collapse-button.is-collapsed .cl-arrow
+{
+	border-top-color: transparent;
+	border-left-color: #e8d8b0;
+}
+
 /* The searched text in the lines that stay: a yellow marker stroke over the ink, a little taller than the letters,
    faded at its top and bottom edges like a real highlighter. The text keeps its own color. */
 .tactical-screen .topbar-event-log-module .entry span.cl-hl

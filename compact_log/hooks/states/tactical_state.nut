@@ -15,6 +15,8 @@
 	{
 		::CompactLog.IsSearchFocused = false;
 		::CompactLog.Breakdown.MoraleUpdates = {};	// kept morale recordings (morale_breakdown.nut) are per battle
+		::CompactLog.MoraleSummaries = {};
+		::CompactLog.MoraleSummariesOrder = [];
 		return __original();
 	}}.onInit;
 

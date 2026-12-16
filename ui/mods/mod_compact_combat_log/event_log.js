@@ -18,7 +18,7 @@ var CompactLog = {
 		{ id: "enemy", icon: "ui/icons/icon_contract_swords.png", group: "side" }
 	],
 	// Category of a line whose first fragments do not name one
-	CategoryOfKind: { head: "other", roll: "other", damage: "hit", kill: "hit", shield: "miss", morale: "morale", stats: "skill", effects: "other", extra: "other", discovery: "other" },
+	CategoryOfKind: { head: "other", roll: "other", damage: "hit", kill: "hit", shield: "miss", morale: "morale", "morale-summary": "morale", stats: "skill", effects: "other", extra: "other", discovery: "other" },
 
 	loadHidden: function ()
 	{
@@ -130,7 +130,62 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createToolStrip = function ()
 			});
 		});
 		button.bindTooltip({ contentType: 'msu-generic', modId: CompactLog.ModID, elementId: "Filter." + _filter.id });
+		if (_filter.id === "morale")
+		{
+			self.CL_createCollapseButton(row);
+		}
 	});
+};
+
+// ---------------------------------------------------------------- morale checks folded into a summary
+
+// Next to the morale filter: opens or closes the morale checks of every line
+TacticalScreenTopbarEventLogModule.prototype.CL_createCollapseButton = function (_row)
+{
+	var self = this;
+	var button = $('<div class="cl-tool-button cl-collapse-button"><div class="cl-arrow"></div></div>');
+	_row.append(button);
+	button.click(function ()
+	{
+		self.CL_setMoraleCollapsed(!self.mCLMoraleCollapsed);
+		self.mEventsListContainer.scrollListToBottom();
+	});
+	button.bindTooltip({ contentType: 'msu-generic', modId: CompactLog.ModID, elementId: "Filter.collapseMorale" });
+	this.CL_setMoraleCollapsed(this.mCLMoraleCollapsed === true);
+};
+
+// For every line there is, and for the lines to come
+TacticalScreenTopbarEventLogModule.prototype.CL_setMoraleCollapsed = function (_isCollapsed)
+{
+	this.mCLMoraleCollapsed = _isCollapsed;
+	this.mCLToolStrip.find(".cl-collapse-button").toggleClass("is-collapsed", _isCollapsed);
+	this.mEventsListScrollContainer.children(".cl-entry").toggleClass("is-morale-collapsed", _isCollapsed);
+};
+
+// The summary of a line's morale checks (morale_summary.nut) sits in front of the first of them, behind an arrow.
+// Clicking it opens or closes the checks of this line. It comes with every check and replaces the one before.
+TacticalScreenTopbarEventLogModule.prototype.CL_setMoraleSummary = function (_line, _html)
+{
+	var self = this;
+	var summary = _line.children(".cl-morale-summary");
+	if (summary.length === 0)
+	{
+		summary = $('<span class="cl-part cl-morale-summary"><div class="cl-arrow"></div><img src="' + Path.GFX + 'ui/icons/morale.png"/><span class="cl-morale-text"></span></span>');
+		summary.click(function ()
+		{
+			_line.toggleClass("is-morale-collapsed");
+			if (_line.is(":last-child"))
+			{
+				self.mEventsListContainer.scrollListToBottom();	// what opened would be below the edge
+			}
+			else
+			{
+				self.mEventsListContainer.trigger('update', true);
+			}
+		});
+		_line.append(summary);
+	}
+	summary.children(".cl-morale-text").html(_html);
 };
 
 TacticalScreenTopbarEventLogModule.prototype.CL_setFilter = function (_id, _isShown, _save)
@@ -193,6 +248,8 @@ TacticalScreenTopbarEventLogModule.prototype.CL_applySearch = function (_line)
 	{
 		CompactLog.mark(_line[0], this.mCLSearch);
 	}
+	// Found inside folded morale checks: show them while the search lasts
+	_line.toggleClass("cl-morale-found", _line.find(".cl-morale .cl-hl").length !== 0);
 };
 
 // Takes the marks out of a line: their text goes back where it was
@@ -333,6 +390,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_getLine = function (_eventID)
 	}
 
 	line = $('<div class="entry text-font-very-small font-color-ink cl-entry"></div>');
+	line.toggleClass("is-morale-collapsed", this.mCLMoraleCollapsed === true);
 
 	// Same cap on the number of lines as the normal log
 	if (this.mEventsListScrollContainer.children().length > this.mMaxVisibleEntries)
@@ -391,6 +449,13 @@ TacticalScreenTopbarEventLogModule.prototype.CL_addFragment = function (_data)
 		return;
 	}
 
+	// The setting says how morale checks start; it is sent along, so a change takes effect right away
+	if (_data.CollapseMorale !== this.mCLCollapseSetting)
+	{
+		this.mCLCollapseSetting = _data.CollapseMorale;
+		this.CL_setMoraleCollapsed(_data.CollapseMorale === true);
+	}
+
 	var line = this.CL_getLine(_data.EventID);
 	this.CL_classify(line, _data);
 	var parsed = XBBCODE.process({
@@ -398,6 +463,15 @@ TacticalScreenTopbarEventLogModule.prototype.CL_addFragment = function (_data)
 		removeMisalignedTags: false,
 		addInLineBreaks: false
 	});
+	if (_data.Kind === "morale-summary")
+	{
+		this.CL_setMoraleSummary(line, parsed.html);
+		if (this.mCLSearch)
+		{
+			this.CL_applySearch(line);
+		}
+		return;	// always followed by the check itself
+	}
 	var part = $('<span class="cl-part cl-' + _data.Kind + '"></span>');
 	part.html(parsed.html);
 	if (_data.Replace === true)	// a line that is sent whole each time it changes (sighted enemies)
@@ -417,5 +491,6 @@ TacticalScreenTopbarEventLogModule.prototype.clear = function ()
 {
 	this.mCLLines = {};
 	this.mCLOrder = [];
+	this.mCLCollapseSetting = undefined;	// a new battle starts as the setting says
 	CompactLog.clear.call(this);
 };

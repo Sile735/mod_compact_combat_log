@@ -112,7 +112,7 @@ CL.writeRaw <- function( _text )
 }
 
 // Appends a fragment to the line of event _eventID (the UI creates the line if needed).
-// _kind: a CSS hint for the UI (head, roll, damage, kill, morale, stats, effects, shield, extra).
+// _kind: a CSS hint for the UI (head, roll, damage, kill, morale, morale-summary, stats, effects, shield, extra).
 // _side: whose line it is for the filter buttons ("ally" or "enemy"), from the first fragment that names one.
 // _cat: the line's category for the filter buttons (hit, miss, skill, morale, other); by default from _kind.
 // _replace: the text replaces the whole line instead of being added to it.
@@ -128,7 +128,7 @@ CL.send <- function( _eventID, _text, _kind = "part", _side = null, _cat = null,
 	CL.Discovery = null;	// any other line ends a line of sighted enemies (addDiscovery keeps its own going)
 	local handle = CL.getJSHandle();
 	if (handle != null)
-		handle.asyncCall("CL_addFragment", { EventID = _eventID + "", Text = _text, Kind = _kind, Side = _side, Cat = _cat, Replace = _replace });
+		handle.asyncCall("CL_addFragment", { EventID = _eventID + "", Text = _text, Kind = _kind, Side = _side, Cat = _cat, Replace = _replace, CollapseMorale = CL.getSetting("CollapseMorale") });
 }
 
 CL.sideOf <- function( _entity )

@@ -40,7 +40,7 @@ Screenshots:
     - **adjacent enemies** (3 each, plus their Threat, by name) and **adjacent allies**
     - the sum: `(62 + 15) - 12 - 11 + 3 = 57`
 - **More information than the normal log:**
-  - morale checks that **pass** (the normal log only shows changes), with their chance and roll
+  - morale checks with their chance and roll; also those that **pass**, if you want them (a setting)
   - remaining armor and hitpoints after each hit
   - how the target died (decapitated, smashed, ...)
   - effects **gained or lost** during the attack, by the attacker, the target and anyone next to them (Staggered, Dazed, Shieldwall ended, ...), and who was **knocked back** or **pulled**
@@ -51,6 +51,7 @@ Screenshots:
 
 
 - **No repeated words:** the game's descriptive lines ("X's heavy throw knocks Y back") are left out, since the line already shows the effects and the knock back. A setting keeps them. Anything else written during an attack (by the game or other mods) stays in the same line, in italics.
+- **Morale checks fold into a summary**, such as `3 allies failed, 2 enemies succeeded`, so a death or a rout does not flood the log. Hover it to see who, with the chance, the roll and the change. Click it to open or close the checks of that line; the arrow button next to the morale filter does it for every line. A setting says whether they start open or folded. A search still finds what is inside.
 - **Filters and search** in a small strip at the bottom right of the log:
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.
   - The magnifier opens a search box: only lines with your text stay (a name, a skill, an injury), with the text marked in yellow. While you type, the game's hotkeys are off; Enter goes back to the battle, Escape closes the search.
@@ -73,7 +74,8 @@ Search Bar:
 Options > Mod Settings > Compact Combat Log:
 
 - **Compact combat log**: on/off. Off gives you the normal combat log back.
-- **Show passed morale checks**: also show morale checks that changed nothing.
+- **Show only failed morale checks**: leaves out checks that were passed or changed nothing (on by default). Anyone whose morale rises is still shown.
+- **Start with morale checks collapsed**: folded into the summary from the start (on by default), or open.
 - **Show rolls**: show the roll next to the hit chance behind a die (e.g. 75% ⚄33).
 - **Show where the numbers come from**: the breakdown of the hit chance, the damage and the morale checks in the details (on by default).
 - **Show descriptive lines**: keep the game's descriptive lines in attacks and skills (off by default).
@@ -102,6 +104,10 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.5.0**
+- New setting **Show only failed morale checks**, on by default: passed checks and those that changed nothing are left out. It replaces "Show passed morale checks".
+- **Morale checks fold into a summary** (`3 allies failed, 2 enemies succeeded`). Hover it to see who, with the chance, the roll and the change. Click it to open or close that line's checks, or use the new arrow button next to the morale filter for all lines. New setting **Start with morale checks collapsed** (on by default).
 
 **0.4.0**
 - **Damage shows where the numbers come from**, like the hit chance: the roll and the weapon behind it, every perk, effect, trait, injury and item that raised or lowered the damage (the attacker's and the target's, by name), the separate roll against armor, how much ignores armor and why, what the armor stopped, head hits, and the sums. Part of the "Show where the numbers come from" setting.

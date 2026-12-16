@@ -10,13 +10,17 @@
 			return __original(_attacker, _skill, _hitInfo);
 
 		local eventID = CL.getCurrentEventID();
-		local before = CL.getDamageSnapshot(this, _hitInfo);
+		local before = CL.getDamageSnapshot(this, _hitInfo, _attacker);
+		// Damage outside of an attack (bleeding, burning, ...) has no breakdown data yet
+		local data = !CL.getSetting("ShowBreakdown") ? null : CL.Breakdown.HitData != null ? CL.Breakdown.HitData : CL.Breakdown.newAttackData();
 		CL.DamageDepth.push(this.getID());
 		CL.beginBuffer();
 		local r, error = null;
 		try
 		{
-			r = CL.callCapturing(this, __original, [_attacker, _skill, _hitInfo]);
+			local self = this;
+			local original = __original;
+			r = CL.Breakdown.withHitData(data, @() CL.callCapturing(self, original, [_attacker, _skill, _hitInfo]));
 		}
 		catch (e)
 		{
@@ -26,7 +30,7 @@
 		local held = CL.endBuffer();
 
 		if (error == null)
-			CL.sendDamage(this, _attacker, _skill, _hitInfo, before, r.Lines, eventID);
+			CL.sendDamage(this, _attacker, _skill, _hitInfo, before, r.Lines, eventID, data);
 		CL.flushBuffer(held);	// morale checks and kills that happened inside, after the damage itself
 		if (error != null)
 			throw error;

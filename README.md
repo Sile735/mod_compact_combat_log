@@ -28,7 +28,11 @@ Screenshots:
     - the sum: `89 - 1 - 84 - 10 = -6 → 5 - 15 = -10, minimum 5%`
 
     Anything no perk, effect or item accounts for shows as "other", so the lines always add up to the number the game used. With the setting off, the details show the game's own hit factors instead.
-  - **Damage**: the damage dealt, how much of it ignores armor, the head multiplier, armor and hitpoints before and after, fatigue
+  - **Damage**: worked out like the hit chance, one short line per step, then armor and hitpoints before and after, fatigue:
+    - the **roll** and where its range comes from (`Rolled 92 of 85 to 100`, `+85 to +100 Greatsword`), then everything that raised or lowered it by name, on both sides (`×1.2 Executioner`, `×0.45 Nimble (target)`), and the sum: `92 ×1.2 ×0.45 = 49.7`
+    - the **damage to armor**, which the game rolls separately, in the same way
+    - how much **ignores armor**: the skill's own share, perks, and what the target's armor attachments take off
+    - the **hitpoint damage**: what gets through the armor, what is left over once the armor is destroyed, a head hit: `(31.5 + 18.5) ×1.65 = 82.5`
   - **Morale**: worked out like the hit chance, one short line per step, then the roll and the state before and after:
     - the **Resolve**: the base value, then every perk, effect, injury and item that changed it, by name
     - bonuses for **this kind of check** (losing or gaining morale, mental attacks), by name
@@ -71,7 +75,7 @@ Options > Mod Settings > Compact Combat Log:
 - **Compact combat log**: on/off. Off gives you the normal combat log back.
 - **Show passed morale checks**: also show morale checks that changed nothing.
 - **Show rolls**: show the roll next to the hit chance behind a die (e.g. 75% ⚄33).
-- **Show where the numbers come from**: the breakdown of the attacker's skill, the target's defense and the hit chance in the attack details (on by default).
+- **Show where the numbers come from**: the breakdown of the hit chance, the damage and the morale checks in the details (on by default).
 - **Show descriptive lines**: keep the game's descriptive lines in attacks and skills (off by default).
 
 ---
@@ -98,6 +102,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.4.0**
+- **Damage shows where the numbers come from**, like the hit chance: the roll and the weapon behind it, every perk, effect, trait, injury and item that raised or lowered the damage (the attacker's and the target's, by name), the separate roll against armor, how much ignores armor and why, what the armor stopped, head hits, and the sums. Part of the "Show where the numbers come from" setting.
 
 **0.3.2**
 - The Reach bonus or penalty in the attack details shows its calculation: your Reach minus the target's, minus what their shield ignores, e.g. `+5 Reach Advantage 1 (8 - 5 - 2 shield)`. Against longer Reach it is negative, with any perk that ignores part of it named.

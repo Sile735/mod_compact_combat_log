@@ -30,4 +30,22 @@
 			return __original(_attacker, _skill, _properties);
 		return ::CompactLog.Breakdown.record(this, _properties, __original, [_attacker, _skill, _properties]);
 	}}.onBeingAttacked;
+
+	// While a hit lands (damage_breakdown.nut): the attacker's skills changing the hit ...
+	q.onBeforeTargetHit = @(__original) { function onBeforeTargetHit( _skill, _targetEntity, _hitInfo )
+	{
+		local B = ::CompactLog.Breakdown;
+		if (!B.isRecorded(this) || B.Recording.Phase != "hit")
+			return __original(_skill, _targetEntity, _hitInfo);
+		return B.recordBeforeHit(this, _hitInfo, __original, [_skill, _targetEntity, _hitInfo]);
+	}}.onBeforeTargetHit;
+
+	// ... and the target's skills changing its properties against this hit, sometimes the hit itself
+	q.onBeforeDamageReceived = @(__original) { function onBeforeDamageReceived( _attacker, _skill, _hitInfo, _properties )
+	{
+		local B = ::CompactLog.Breakdown;
+		if (!B.isRecorded(this) || B.Recording.Phase != "beinghit")
+			return __original(_attacker, _skill, _hitInfo, _properties);
+		return B.recordBeingHit(this, _hitInfo, _properties, __original, [_attacker, _skill, _hitInfo, _properties]);
+	}}.onBeforeDamageReceived;
 });

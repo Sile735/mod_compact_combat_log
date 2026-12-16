@@ -165,7 +165,7 @@ CL.getInjuries <- function( _entity )
 	return ret;
 }
 
-CL.getDamageSnapshot <- function( _entity, _hitInfo )
+CL.getDamageSnapshot <- function( _entity, _hitInfo, _attacker = null )
 {
 	return {
 		HP = _entity.getHitpoints(),
@@ -174,6 +174,8 @@ CL.getDamageSnapshot <- function( _entity, _hitInfo )
 		ArmorMax = ::Math.floor(_entity.getArmorMax(_hitInfo.BodyPart)),
 		Fatigue = _entity.getFatigue(),
 		Injuries = CL.getInjuries(_entity),
+		Info = CL.Breakdown.snap(_hitInfo, CL.Breakdown.InfoFields),	// the target's side changes these
+		Distance = _attacker != null && !::MSU.isNull(_attacker) && _attacker.isPlacedOnMap() ? _attacker.getTile().getDistanceTo(_entity.getTile()) : 0,
 		Item = _entity.getItems().getItemAtSlot(_hitInfo.BodyPart == ::Const.BodyPart.Head ? ::Const.ItemSlot.Head : ::Const.ItemSlot.Body)
 	};
 }
@@ -193,7 +195,7 @@ CL.getFatalityName <- function( _entityID )
 	return T.keyOf(::Const.FatalityType, type);
 }
 
-CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines, _eventID )
+CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines, _eventID, _data = null )
 {
 	local name = ::Const.UI.getColorizedEntityName(_entity);
 	local extras = splitLines(_lines, function( _line ) {
@@ -249,11 +251,25 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 	local lines = [];
 	if (_skill != null)
 		lines.push({ Icon = "ui/icons/special.png", Text = "From " + _skill.getName() + (_attacker != null && !::MSU.isNull(_attacker) && _attacker.getID() != _entity.getID() ? " by " + _attacker.getName() : "") });
-	lines.push({ Icon = "ui/icons/regular_damage.png", Text = "Damage: " + ::Math.floor(_hitInfo.DamageRegular) + " (against armor: " + ::Math.floor(_hitInfo.DamageArmor) + ")" });
-	if (_hitInfo.DamageDirect > 0)
-		lines.push({ Icon = "ui/icons/direct_damage.png", Text = T.pct(_hitInfo.DamageDirect) + " of it ignores armor" });
-	if (_hitInfo.BodyDamageMult != 1.0)
-		lines.push({ Icon = "ui/icons/chance_to_hit_head.png", Text = (isHead ? "Head hit: " : "Hit: ") + "damage x" + _hitInfo.BodyDamageMult });
+	// Where the numbers come from, step by step (damage_breakdown.nut); without it, only the totals
+	local breakdown = null;
+	if (_data != null)
+	{
+		try { breakdown = CL.Breakdown.getDamageLines(_data, _entity, _attacker, _skill, _hitInfo, _before); }
+		catch (e) { ::logWarning("Compact Combat Log: damage breakdown: " + e); }
+	}
+	if (breakdown != null)
+	{
+		lines.extend(breakdown);
+	}
+	else
+	{
+		lines.push({ Icon = "ui/icons/regular_damage.png", Text = "Damage: " + ::Math.floor(_hitInfo.DamageRegular) + " (against armor: " + ::Math.floor(_hitInfo.DamageArmor) + ")" });
+		if (_hitInfo.DamageDirect > 0)
+			lines.push({ Icon = "ui/icons/direct_damage.png", Text = T.pct(_hitInfo.DamageDirect) + " of it ignores armor" });
+		if (_hitInfo.BodyDamageMult != 1.0)
+			lines.push({ Icon = "ui/icons/chance_to_hit_head.png", Text = (isHead ? "Head hit: " : "Hit: ") + "damage x" + _hitInfo.BodyDamageMult });
+	}
 	lines.push({ Icon = partIcon, Text = (isHead ? "Head" : "Body") + " armor: " + _before.Armor + (armorAfter == null ? "" : " to " + armorAfter) + " of " + _before.ArmorMax + " (-" + armorDamage + ")" });
 	lines.push({ Icon = "ui/icons/health.png", Text = "Hitpoints: " + _before.HP + " to " + hpAfter + " of " + _before.HPMax + " (-" + hpDamage + ")" });
 	if (isArmorDestroyed)

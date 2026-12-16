@@ -39,7 +39,7 @@
 		local data = ::CompactLog.Breakdown.getAttackData();
 		if (data == null)
 			return __original(_caller, _targetEntity);
-		return ::CompactLog.Breakdown.recordBuild(data, this.m.Actor, "use", this, __original, [_caller, _targetEntity]);
+		return ::CompactLog.Breakdown.recordBuild(data, this.m.Actor, "use", this, __original, [_caller, _targetEntity], ::CompactLog.Breakdown.AttackFields);
 	}}.buildPropertiesForUse;
 
 	// The target's properties against one attack
@@ -48,6 +48,24 @@
 		local data = ::CompactLog.Breakdown.getAttackData();
 		if (data == null)
 			return __original(_attacker, _skill);
-		return ::CompactLog.Breakdown.recordBuild(data, this.m.Actor, "defense", this, __original, [_attacker, _skill]);
+		return ::CompactLog.Breakdown.recordBuild(data, this.m.Actor, "defense", this, __original, [_attacker, _skill], ::CompactLog.Breakdown.DefenseFields);
 	}}.buildPropertiesForDefense;
+
+	// The attacker's skills changing a hit right before it lands, and the target's properties against that hit
+	// (damage_breakdown.nut). HitData is only set while a hit is worked out.
+	q.onBeforeTargetHit = @(__original) { function onBeforeTargetHit( _caller, _targetEntity, _hitInfo )
+	{
+		local B = ::CompactLog.Breakdown;
+		if (B.HitData == null || B.Recording != null)
+			return __original(_caller, _targetEntity, _hitInfo);
+		return B.recordHit(B.HitData, this.m.Actor, _hitInfo, this, __original, [_caller, _targetEntity, _hitInfo]);
+	}}.onBeforeTargetHit;
+
+	q.buildPropertiesForBeingHit = @(__original) { function buildPropertiesForBeingHit( _attacker, _skill, _hitInfo )
+	{
+		local B = ::CompactLog.Breakdown;
+		if (B.HitData == null || B.Recording != null)
+			return __original(_attacker, _skill, _hitInfo);
+		return B.recordBuild(B.HitData, this.m.Actor, "beinghit", this, __original, [_attacker, _skill, _hitInfo], B.ReceivedFields);
+	}}.buildPropertiesForBeingHit;
 });

@@ -111,6 +111,7 @@ B.begin <- function( _actor, _phase, _start, _fields = null )
 		Fields = _fields,	// the fields measured around each skill function (null: all of Fields)
 		Phase = _phase,
 		Start = _start,		// the watched fields before any skill ran
+		InfoSteps = [],		// [{ Name, Changes }]: changes to the hit info while a hit lands (damage_breakdown.nut)
 		Steps = [],			// [{ ID, Name, Changes = { field = difference or ratio }, Target = the properties object changed }]
 		Depth = 0,			// > 0 while a recorded skill function runs (a base class version it calls is not counted again)
 		Ran = false,		// true once any skill function ran for it (an update can be skipped by the game)
@@ -246,7 +247,7 @@ B.recordUpdate <- function( _entity, _fields = null )
 // The breakdown data of an attack, stored in its frame (see the attackEntity hook)
 B.newAttackData <- function()
 {
-	return { Updates = {}, Builds = [] };
+	return { Updates = {}, Builds = [], Hits = [] };	// Hits: see damage_breakdown.nut
 }
 
 // The breakdown data of the attack being made right now, or null (no attack of the compact log, or the setting is off)
@@ -260,14 +261,14 @@ B.getAttackData <- function()
 
 // Runs a property build (_call: buildPropertiesForUse or ...ForDefense, with _container as `this`) while recording it,
 // and keeps the recording with the properties it returned
-B.recordBuild <- function( _data, _actor, _phase, _container, _call, _args )
+B.recordBuild <- function( _data, _actor, _phase, _container, _call, _args, _fields = null )
 {
 	local args = [_container];
 	args.extend(_args);
 	if (_actor == null || ::MSU.isNull(_actor))
 		return _call.acall(args);
 
-	local recording = B.begin(_actor, _phase, B.snap(_actor.getCurrentProperties()));
+	local recording = B.begin(_actor, _phase, B.snap(_actor.getCurrentProperties(), _fields), _fields);
 	local result;
 	try
 	{
@@ -357,6 +358,8 @@ local function findBuild( _data, _properties )
 	return null;
 }
 
+B.findBuild <- findBuild;
+
 // The game's plus and minus icons, as in its hit chance tooltips
 B.Plus <- "ui/tooltips/positive.png";
 B.Minus <- "ui/tooltips/negative.png";
@@ -372,6 +375,9 @@ local function multLine( _value, _text )
 {
 	return { Icon = _value >= 1.0 ? B.Plus : B.Minus, Text = colorMult(_value) + " " + _text };
 }
+
+B.addLine <- addLine;
+B.multLine <- multLine;
 
 // How one stat of _entity came to its value in _properties, as tooltip lines in the order they apply: the start value,
 // every flat change by name, then every multiplier by name. Whatever no skill accounts for is added as "other", so

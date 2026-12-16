@@ -27,8 +27,8 @@
 			if (CL.getSetting("ShowBreakdown"))
 			{
 				local data = CL.Breakdown.newAttackData();
-				data.Updates[_user.getID()] <- CL.Breakdown.recordUpdate(_user);
-				data.Updates[_targetEntity.getID()] <- CL.Breakdown.recordUpdate(_targetEntity);
+				data.Updates[_user.getID()] <- CL.Breakdown.recordUpdate(_user, CL.Breakdown.AttackFields);
+				data.Updates[_targetEntity.getID()] <- CL.Breakdown.recordUpdate(_targetEntity, CL.Breakdown.DefenseFields);
 				frame.Breakdown = data;
 			}
 			ret = __original(_user, _targetEntity, _allowDiversion);
@@ -96,6 +96,7 @@
 		if (frame != null)
 		{
 			_attackInfo.CL_EventID <- frame.ID;
+			_attackInfo.CL_Breakdown <- frame.Breakdown;	// for the damage, which may land after the attack is over
 			frame.AttackInfo = _attackInfo;
 		}
 	}}.MV_onAttackRolled;
@@ -124,9 +125,14 @@
 			return __original(_info);
 
 		local target = "TargetEntity" in _info ? _info.TargetEntity : null;
-		return CL.callInFrame(eventID, [_info.User, target], this, __original, [_info], function( _frame ) {
-			if (target != null && !::MSU.isNull(target))
-				_frame.TargetID = target.getID();
+		local data = "MV_AttackInfo" in _info && _info.MV_AttackInfo != null && "CL_Breakdown" in _info.MV_AttackInfo ? _info.MV_AttackInfo.CL_Breakdown : null;
+		local self = this;
+		local original = __original;
+		return CL.Breakdown.withHitData(data, function() {
+			return CL.callInFrame(eventID, [_info.User, target], self, original, [_info], function( _frame ) {
+				if (target != null && !::MSU.isNull(target))
+					_frame.TargetID = target.getID();
+			});
 		});
 	}}.onScheduledTargetHit;
 

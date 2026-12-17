@@ -241,14 +241,14 @@ CL.Table <- {
 			DeathText = _isDead ? _deathText : "",
 			Attacker = _attacker != null && !::MSU.isNull(_attacker) ? this.buildEntityData(_attacker) : null,
 			Source = _skill != null && !::MSU.isNull(_skill) ? this.buildAbilityData(_skill, null) : null,
-			Round = CL.getRound()
+			Round = CL.getRound(),
+			Injuries = []
 		};
+		foreach (s in _newInjuries)
+			hit.Injuries.push({ Text = T.skill(s, _entity), Entity = hit.Entity });
 		if (!this.isAbilityEvent(_eventID))
 		{
 			// Bleeding, fire and the like: no one's skill, so only the report lists it
-			hit.Injuries <- [];
-			foreach (s in _newInjuries)
-				hit.Injuries.push({ Text = T.skill(s, _entity), Entity = hit.Entity });
 			CL.sendUI("CL_historyDamage", { EventID = _eventID + "", Hit = hit });
 			return;
 		}

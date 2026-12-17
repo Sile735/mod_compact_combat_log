@@ -46,6 +46,72 @@ CL.Report <- {
 		return screen != null && screen.isVisible();
 	}
 
+	// The current pictures of everyone still on the battlefield, and of the company after the battle
+	function getPortraits()
+	{
+		local ret = {};
+		local add = function( _entities )
+		{
+			foreach (entity in _entities)
+			{
+				try
+				{
+					if (entity.isAlive() && ::MSU.isKindOf(entity, "actor"))
+						ret[entity.getID() + ""] <- entity.getImagePath();
+				}
+				catch (e) {}	// one without a picture: the window has a stand-in
+			}
+		};
+		try { add(::Tactical.Entities.getAllInstancesAsArray()); }
+		catch (e) { return null; }
+		try { add(::World.getPlayerRoster().getAll()); }
+		catch (e) {}			// a scenario has no company
+		return ret;
+	}
+
+	// The experience each of your men gained in this battle, and the permanent injuries of those who were struck down
+	// (they get them instead of dying, so no hit shows them)
+	function getCompany()
+	{
+		local ret = [], seen = {};
+		local add = function( _entities, _isStruckDown = false )
+		{
+			foreach (bro in _entities)
+			{
+				try
+				{
+					local isFallen = "getOriginalID" in bro;	// the stand-in for someone who died
+					local id = isFallen ? bro.getOriginalID() : bro.getID();
+					if (id in seen || (!isFallen && (!::MSU.isKindOf(bro, "player") || bro.isGuest() || (!_isStruckDown && !bro.isPlayerControlled()))))
+						continue;
+					local entry = { ID = id, XP = ::Math.floor(bro.getCombatStats().XPGained), Entity = null, Injuries = [] };
+					if (!isFallen && bro.isAlive())
+						entry.Entity = CL.Table.buildEntityData(bro);
+					if (_isStruckDown)
+					{
+						foreach (s in bro.getSkills().query(::Const.SkillType.PermanentInjury))
+						{
+							if (s.isFresh())
+								entry.Injuries.push({ Text = CL.Text.skill(s, bro) });
+						}
+					}
+					seen[id] <- true;
+					ret.push(entry);
+				}
+				catch (e) { ::logWarning("Compact Combat Log: battle report: " + e); }
+			}
+		};
+		try
+		{
+			add(::Tactical.getSurvivorRoster().getAll(), true);
+			add(::Tactical.Entities.getAllInstancesAsArray());
+			add(::Tactical.getRetreatRoster().getAll());
+			add(::Tactical.getCasualtyRoster().getAll());
+		}
+		catch (e) { ::logWarning("Compact Combat Log: battle report: " + e); }
+		return ret;
+	}
+
 	function open()
 	{
 		if (!this.canOpen())
@@ -68,7 +134,7 @@ CL.Report <- {
 		}, function() {
 			return !::CompactLog.Report.Screen.isAnimating();
 		});
-		this.Screen.show({ IsInBattle = this.IsInBattle, CollapseMorale = CL.getSetting("CollapseMorale") });
+		this.Screen.show({ IsInBattle = this.IsInBattle, CollapseMorale = CL.getSetting("CollapseMorale"), Portraits = this.getPortraits(), Company = this.getCompany() });
 		return true;
 	}
 

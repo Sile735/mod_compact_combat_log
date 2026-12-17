@@ -606,6 +606,9 @@ CL.sendEffectChanges <- function( _frame, _eventID = null )
 
 // ---------------------------------------------------------------- tooltip records
 
+// A fine line between two parts of a tooltip. Drawn by ui/mods/mod_compact_combat_log/event_log.js.
+CL.Divider <- { Icon = null, Text = "cl_divider" };
+
 // Stores the details of one fragment for its tooltip. _lines: [{ Icon = "ui/icons/x.png" or null, Text }]
 CL.addRecord <- function( _title, _lines )
 {

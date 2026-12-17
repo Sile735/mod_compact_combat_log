@@ -305,9 +305,10 @@ local function addPctLines( _lines, _parts, _suffix = "" )
 	}
 }
 
-// Where the range of the roll comes from: +45 to +70 Greatsword
-local function addRangeLines( _lines, _mins, _maxs )
+// The roll and where its range comes from: "Rolled 52 of 45 to 70 Greatsword", or a line for each source if there are more
+local function addRollLines( _lines, _roll, _min, _max, _mins, _maxs )
 {
+	local rolled = "[b]Rolled " + B.num(_roll) + " of " + B.num(_min) + " to " + B.num(_max) + "[/b]";
 	local names = [], sums = [{}, {}];	// a source may change only one end of the range
 	foreach (i, parts in [_mins, _maxs])
 	{
@@ -322,11 +323,16 @@ local function addRangeLines( _lines, _mins, _maxs )
 			sums[i][part[0]] += part[1];
 		}
 	}
+	names = names.filter(@(_, _name) absf(sums[0][_name]) >= 0.05 || absf(sums[1][_name]) >= 0.05);
+	if (names.len() == 1 && absf(sums[0][names[0]] - _min) < 0.05 && absf(sums[1][names[0]] - _max) < 0.05)
+	{
+		_lines.push({ Icon = B.BaseIcon, Text = rolled + " " + names[0] });
+		return;
+	}
+	_lines.push({ Icon = B.BaseIcon, Text = rolled });
 	foreach (name in names)
 	{
 		local a = sums[0][name], b = sums[1][name];
-		if (absf(a) < 0.05 && absf(b) < 0.05)
-			continue;
 		local text = B.signed(a) + (absf(a - b) < 0.05 ? "" : " to " + B.signed(b));
 		_lines.push({ Icon = a + b >= 0 ? B.Plus : B.Minus, Text = colored(text, a + b >= 0) + " " + name });
 	}
@@ -354,9 +360,8 @@ local function getDamageSection( _kind, _c )
 		if (roll != null && roll >= p.DamageRegularMin - 0.5 && roll <= p.DamageRegularMax + 0.5)
 		{
 			sum = newSum(roll);
-			lines.push({ Icon = B.BaseIcon, Text = "[b]Rolled " + B.num(roll) + " of " + B.num(p.DamageRegularMin) + " to " + B.num(p.DamageRegularMax) + "[/b]" });
-			addRangeLines(lines, getParts(_c.Data, _c.Attacker, p, "DamageRegularMin"), getParts(_c.Data, _c.Attacker, p, "DamageRegularMax"));
-			addMultLines(lines, getParts(_c.Data, _c.Attacker, p, kindField));
+			addRollLines(lines, roll, p.DamageRegularMin, p.DamageRegularMax, getParts(_c.Data, _c.Attacker, p, "DamageRegularMin"), getParts(_c.Data, _c.Attacker, p, "DamageRegularMax"));
+			addMultLines(lines, getParts(_c.Data, _c.Attacker, p, kindField), _kind == "Armor" ? " (against armor)" : "");
 			sumMult(sum, p[kindField]);
 			addFlatLines(lines, [["Distance " + _c.Distance + " (" + B.signed(p.DamageAdditionalWithEachTile) + " per tile)", extra]]);
 			sumAdd(sum, extra);
@@ -503,12 +508,15 @@ local function getBodyPartLines( _c )
 }
 
 // The details of a hit's damage, one short line per step:
-//   Damage 37.4 / Rolled 52 of 45 to 70 / +45 to +70 Greatsword / ×1.2 Executioner / ×0.6 Nimble (target)
+//   Damage roll 37.4 / Rolled 52 of 45 to 70 Greatsword / ×1.2 Executioner / ×0.6 Nimble (target)
 //   52 ×1.2 ×0.6 = 37.4
-//   Damage to armor ... (the same for armor; left out when there is no armor)
+//   ----
+//   Armor damage roll ... (the same for armor; left out when there is no armor)
+//   ----
 //   Ignores armor 35% / 25% Overhead Strike / +10% Bullseye
-//   Hitpoint damage 14 / Through the armor: 37.4 × 35% - 4 (10% of the 40 armor left) = 9.1 / ×1.5 Head hit
-//   9.1 ×1.5 = 13.6, rounded 14
+//   ----
+//   Hitpoints lost 14 / Through the armor: 37.4 × 35% - 4 (10% of the 40 armor left) = 9.1 / ×1.5 Head hit
+//   9.1 ×1.5 = 13.6, rounded to 14
 // The same steps as Modular Vanilla's skill.onScheduledTargetHit and actor.MV_calc...DamageReceived.
 // _before: the snapshot taken when the damage arrived (its Info: the hit info at that moment).
 // Null when the game did not work out any damage.
@@ -547,26 +555,29 @@ B.getDamageLines <- function( _data, _entity, _attacker, _skill, _hitInfo, _befo
 	local armorLeft = ignoresAll ? 0 : _hitInfo.MV_ArmorRemaining;
 	local hasArmor = stopped + armorLeft > 0;
 
-	pushDamageSection(ret, "Damage", "ui/icons/regular_damage.png", getDamageSection("Regular", c), full);
+	pushDamageSection(ret, hasArmor ? "Hitpoint damage roll" : "Damage roll", "ui/icons/regular_damage.png", getDamageSection("Regular", c), full);
 
 	// Damage to armor has a roll of its own
 	if (hasArmor)
 	{
-		pushDamageSection(ret, "Damage to armor", "ui/icons/armor_damage.png", getDamageSection("Armor", c), _hitInfo.DamageArmor);
-		if (_hitInfo.DamageArmor > stopped + 0.05)
-			ret.push({ Icon = "ui/icons/armor_damage.png", Text = "Only " + B.num(stopped) + " armor to destroy" });
+		ret.push(::CompactLog.Divider);
+		pushDamageSection(ret, "Armor damage roll", "ui/icons/armor_damage.png", getDamageSection("Armor", c), _hitInfo.DamageArmor);
+		if (armorLeft <= 0 && _hitInfo.DamageArmor >= stopped + 1)	// the game may round what it took off
+			ret.push({ Icon = "ui/icons/armor_damage.png", Text = "Only " + B.num(stopped) + " armor was left to destroy" });
 	}
 
 	// Without any armor the split makes no difference to the result
 	local share = _hitInfo.DamageDirect * q.DamageReceivedDirectMult;
 	if (hasArmor || (ignoresAll && c.Use != null))
 	{
+		ret.push(::CompactLog.Divider);
 		ret.push({ Icon = "ui/icons/direct_damage.png", Text = "[b]Ignores armor " + pct(share) + "[/b]" });
 		ret.extend(getDirectLines(c));
 	}
 
 	// The hitpoints
-	ret.push({ Icon = "ui/icons/health.png", Text = "[b]Hitpoint damage " + B.num(_hitInfo.DamageInflictedHitpoints) + "[/b]" });
+	ret.push(::CompactLog.Divider);
+	ret.push({ Icon = "ui/icons/health.png", Text = "[b]Hitpoints lost " + B.num(_hitInfo.DamageInflictedHitpoints) + "[/b]" });
 	local mitigation = ::Const.Combat.ArmorDirectDamageMitigationMult;
 	local through = ::Math.maxf(0.0, full * share - armorLeft * mitigation);
 	local rest = full * ::Math.maxf(0.0, 1.0 - share);
@@ -602,7 +613,7 @@ B.getDamageLines <- function( _data, _entity, _attacker, _skill, _hitInfo, _befo
 	}
 	else if (absf(sum.Value - result) >= 0.05)
 	{
-		text += ", rounded " + B.num(result);
+		text += ", rounded to " + B.num(result);
 	}
 	if (text != B.num(_hitInfo.DamageInflictedHitpoints))	// nothing to explain when it is the same number again
 		ret.push({ Icon = "ui/icons/health.png", Text = text });

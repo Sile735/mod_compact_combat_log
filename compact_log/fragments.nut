@@ -262,7 +262,9 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 	}
 	if (breakdown != null)
 	{
+		lines.push(CL.Divider);
 		lines.extend(breakdown);
+		lines.push(CL.Divider);
 	}
 	else
 	{
@@ -272,8 +274,8 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 		if (_hitInfo.BodyDamageMult != 1.0)
 			lines.push({ Icon = "ui/icons/chance_to_hit_head.png", Text = (isHead ? "Head hit: " : "Hit: ") + "damage x" + _hitInfo.BodyDamageMult });
 	}
-	lines.push({ Icon = partIcon, Text = (isHead ? "Head" : "Body") + " armor: " + _before.Armor + (armorAfter == null ? "" : " to " + armorAfter) + " of " + _before.ArmorMax + " (-" + armorDamage + ")" });
-	lines.push({ Icon = "ui/icons/health.png", Text = "Hitpoints: " + _before.HP + " to " + hpAfter + " of " + _before.HPMax + " (-" + hpDamage + ")" });
+	lines.push({ Icon = partIcon, Text = (isHead ? "Head" : "Body") + " armor: " + _before.Armor + (armorAfter == null ? "" : " to " + armorAfter) + " of " + _before.ArmorMax + (breakdown != null ? "" : " (-" + armorDamage + ")") });
+	lines.push({ Icon = "ui/icons/health.png", Text = "Hitpoints: " + _before.HP + " to " + hpAfter + " of " + _before.HPMax + (breakdown != null ? "" : " (-" + hpDamage + ")") });
 	if (isArmorDestroyed)
 		lines.push({ Icon = "ui/items/" + _before.Item.getIcon(), Text = _before.Item.getName() + " is destroyed" });
 	if (!isDead && _entity.getFatigue() > _before.Fatigue)

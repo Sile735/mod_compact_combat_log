@@ -4,6 +4,34 @@
 // Every line has a category (hit, miss, skill, morale, other) and a side (ally, enemy). A small tool strip at the
 // bottom right of the log turns them on and off, and opens a search box.
 
+// The fine lines between the parts of a tooltip (CompactLog.Divider in compact_log/core.nut)
+(function ()
+{
+	if (typeof TooltipModule === "undefined")
+	{
+		return;
+	}
+	["addContentTextDiv", "updateContentTextDiv"].forEach(function (_name)
+	{
+		var original = TooltipModule.prototype[_name];
+		TooltipModule.prototype[_name] = function (_parentDIV, _data)
+		{
+			if (!_data || _data.text !== "cl_divider")
+			{
+				return original.apply(this, arguments);
+			}
+			var id = "tooltip-module-content-text-container-" + _data.id;
+			var line = _parentDIV.find("#" + id + ":first");
+			if (line.length === 0)
+			{
+				line = $('<div class="row cl-tooltip-divider"></div>').attr("id", id);
+				_parentDIV.append(line);
+			}
+			return line;
+		};
+	});
+})();
+
 var CompactLog = {
 	ModID: "mod_compact_combat_log",
 	MaxTrackedLines: 200,

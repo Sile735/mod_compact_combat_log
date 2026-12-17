@@ -13,6 +13,8 @@ CompactLog.History = {
 	UseByID: {},
 	RowByID: {},
 	CountByRound: {},
+	Portraits: {},	// entity ID -> the newest picture seen of it: the game renames them during the battle
+	Dead: {},		// entity ID -> true. The pictures of the dead are gone.
 	Lines: [],		// the lines that the log itself has dropped
 	Log: null,		// the log module, while there is one
 	Listener: null,
@@ -29,6 +31,8 @@ CompactLog.History = {
 		this.UseByID = {};
 		this.RowByID = {};
 		this.CountByRound = {};
+		this.Portraits = {};
+		this.Dead = {};
 		this.Lines = [];
 		this.changed();
 	},
@@ -38,6 +42,24 @@ CompactLog.History = {
 		if (this.Listener !== null)
 		{
 			this.Listener();
+		}
+	},
+
+	seeEntity: function (_entity)
+	{
+		if (_entity && _entity.PortraitPath)
+		{
+			this.Portraits[_entity.ID] = _entity.PortraitPath;
+		}
+	},
+
+	seeHit: function (_hit)
+	{
+		this.seeEntity(_hit.Attacker);
+		this.seeEntity(_hit.Entity);
+		if (_hit.Entity && _hit.IsDead && !_hit.IsStruckDown)
+		{
+			this.Dead[_hit.Entity.ID] = true;
 		}
 	},
 
@@ -74,6 +96,8 @@ CompactLog.History = {
 			return;
 		}
 		this.setRound(_data.Round);
+		this.seeEntity(_data.User);
+		this.seeEntity(_data.Target);
 		var useID = _data.UseID || _data.EventID;
 		var use = this.UseByID[useID] || this.addUse(useID, _data.Side, _data.User, _data.Ability);
 		var row = this.addRow(use, _data.EventID, _data.Target, _data.HitState);
@@ -112,6 +136,7 @@ CompactLog.History = {
 		}
 		if (_data.Hit)
 		{
+			this.seeHit(_data.Hit);
 			row.hits.push(_data.Hit);
 		}
 		if (_data.Consequence)
@@ -144,6 +169,7 @@ CompactLog.History = {
 			return;
 		}
 		this.setRound(_data.Hit.Round);
+		this.seeHit(_data.Hit);
 		var id = _data.EventID + "#" + this.Uses.length;	// one moment can hurt several characters
 		var side = _data.Hit.Entity ? _data.Hit.Entity.Side : null;
 		var row = this.addRow(this.addUse(id, side, _data.Hit.Attacker, _data.Hit.Source), id, _data.Hit.Entity, "effect");
@@ -165,8 +191,8 @@ CompactLog.History = {
 		this.Lines.push(this.copyLine(_line));
 	},
 
-	// Per character: what they did and what was done to them
-	getSummary: function ()
+	// Per character: what they did and what was done to them. _company: what the game knows of your own men (getCompany in report.nut)
+	getSummary: function (_company)
 	{
 		var people = {};
 		var order = [];
@@ -179,7 +205,7 @@ CompactLog.History = {
 			var p = people[_entity.ID];
 			if (p === undefined)
 			{
-				p = people[_entity.ID] = { entity: _entity, side: _entity.Side, attacks: 0, rolled: 0, hits: 0, expected: 0, dealtHP: 0, dealtArmor: 0, takenHP: 0, takenArmor: 0, kills: 0, isDead: false, isStruckDown: false };
+				p = people[_entity.ID] = { entity: _entity, side: _entity.Side, attacks: 0, rolled: 0, hits: 0, expected: 0, dealtHP: 0, dealtArmor: 0, takenHP: 0, takenArmor: 0, kills: 0, xp: null, injuries: [], isDead: false, isStruckDown: false };
 				order.push(p);
 			}
 			return p;
@@ -213,6 +239,7 @@ CompactLog.History = {
 					var hp = Math.max(0, _hit.HP || 0), armor = Math.max(0, _hit.Armor || 0);
 					target.takenHP += hp;
 					target.takenArmor += armor;
+					target.injuries = target.injuries.concat(_hit.Injuries || []);
 					if (_hit.IsDead)
 					{
 						target.isDead = true;
@@ -226,6 +253,16 @@ CompactLog.History = {
 					}
 				});
 			});
+		});
+		(_company || []).forEach(function (_member)
+		{
+			// Someone who did nothing and was never a target is listed only for the experience
+			var p = people[_member.ID] || (_member.XP > 0 ? get(_member.Entity) : null);
+			if (p)
+			{
+				p.xp = _member.XP;
+				p.injuries = p.injuries.concat(_member.Injuries || []);
+			}
 		});
 		return order;
 	}
@@ -479,6 +516,8 @@ var CompactLogReport = function ()
 	this.mSearch = "";
 	this.mSort = { key: "dealtHP", isDown: true };
 	this.mIsShown = false;
+	this.mPortraits = null;	// entity ID -> current picture of everyone still there, sent when the window opens
+	this.mCompany = null;	// the experience and permanent injuries of your men, sent when the window opens
 	this.mStartAtEnd = true;
 	this.mRefreshTimer = null;
 };
@@ -534,14 +573,16 @@ CompactLogReport.Columns = {
 	],
 	summary: [
 		{ cls: "cl-r-name", label: "Character", key: "name" },
-		{ cls: "cl-r-number", label: "Attacks", key: "attacks" },
+		{ cls: "cl-r-count", label: "Attacks", key: "attacks" },
 		{ cls: "cl-r-number", label: "Hits", key: "rate" },
 		{ cls: "cl-r-number", label: "Expected", key: "expectedRate", tooltip: "expected" },
 		{ cls: "cl-r-number", label: "HP dealt", key: "dealtHP", tooltip: "dealt" },
 		{ cls: "cl-r-number", label: "Armor dealt", key: "dealtArmor", tooltip: "dealt" },
 		{ cls: "cl-r-number", label: "HP taken", key: "takenHP", tooltip: "taken" },
 		{ cls: "cl-r-number", label: "Armor taken", key: "takenArmor", tooltip: "taken" },
-		{ cls: "cl-r-number", label: "Kills", key: "kills" }
+		{ cls: "cl-r-count", label: "Kills", key: "kills" },
+		{ cls: "cl-r-count", label: "XP", key: "xp", tooltip: "xp" },
+		{ cls: "cl-r-injuries", label: "Injuries", key: "injuryCount", tooltip: "injuries" }
 	]
 };
 
@@ -664,6 +705,8 @@ CompactLogReport.prototype.show = function (_data)
 	// During the battle the last moments matter; after it, the story from the start
 	this.mIsShown = true;
 	this.mStartAtEnd = !_data || _data.IsInBattle === true;
+	this.mPortraits = _data && _data.Portraits ? _data.Portraits : null;
+	this.mCompany = _data && _data.Company ? _data.Company : null;
 	this.mInput.val("");
 	this.mSearch = "";
 	this.mContainer.removeClass('display-none').addClass('display-block');	// the heights are measured while drawing
@@ -920,6 +963,31 @@ CompactLogReport.prototype.createDivider = function (_round)
 	return $('<div class="cl-report-round title-font-small"></div>').text("Round " + _round);
 };
 
+// A skull for the dead, whose pictures the game drops. Someone who is gone for another reason (fled) gets their initials.
+CompactLogReport.prototype.createPortrait = function (_entity)
+{
+	var H = CompactLog.History;
+	var current = this.mPortraits ? this.mPortraits[_entity.ID] : undefined;
+	var isDead = H.Dead[_entity.ID] === true;
+	var isGone = !isDead && this.mPortraits !== null && current === undefined && _entity.Side !== "ally";
+	var shown = $.extend({}, _entity, { PortraitPath: current || H.Portraits[_entity.ID] || _entity.PortraitPath });
+	if (isDead || isGone)
+	{
+		$.extend(shown, { PortraitPath: "ui/icons/kills.png", PortraitOffsetX: 0, PortraitOffsetY: 0 });
+	}
+	var node = TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode.call(null, shown);
+	var frame = node.hasClass("cl-portrait") ? node : node.find(".cl-portrait");
+	if (isDead)
+	{
+		frame.addClass("is-dead");
+	}
+	else if (isGone)
+	{
+		frame.empty().addClass("is-fallback").text((_entity.PlainName || "?").substring(0, 3));
+	}
+	return node;
+};
+
 // Portrait, name and, for your own, the background
 CompactLogReport.prototype.createPerson = function (_entity)
 {
@@ -928,7 +996,7 @@ CompactLogReport.prototype.createPerson = function (_entity)
 		return $('<span class="cl-muted">\u2014</span>');
 	}
 	var person = $('<div class="cl-report-person"></div>');
-	var portrait = TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode.call(null, _entity);
+	var portrait = this.createPortrait(_entity);
 	var picture = $('<div class="cl-report-picture"></div>').append(portrait);
 	var name = $('<div class="cl-report-name"></div>').html(CompactLog.parseBBCode(_entity.Name || _entity.PlainName));
 	if (_entity.Background)
@@ -1135,12 +1203,13 @@ CompactLogReport.prototype.drawSummary = function ()
 {
 	var self = this;
 	var sort = this.mSort;
-	var people = CompactLog.History.getSummary();
+	var people = CompactLog.History.getSummary(this.mCompany);
 	people.forEach(function (p)
 	{
 		p.name = p.entity.PlainName;
 		p.rate = p.rolled !== 0 ? p.hits / p.rolled : -1;
 		p.expectedRate = p.rolled !== 0 ? p.expected / p.rolled : -1;
+		p.injuryCount = p.injuries.length;
 	});
 	var isAny = false;
 	[{ id: "ally", label: "Your side" }, { id: "enemy", label: "Enemies" }].forEach(function (_side)
@@ -1175,7 +1244,7 @@ CompactLogReport.prototype.drawSummary = function ()
 		if (members.length > 1)
 		{
 			var total = { entity: null, name: "Total" };
-			["attacks", "rolled", "hits", "expected", "dealtHP", "dealtArmor", "takenHP", "takenArmor", "kills"].forEach(function (_key)
+			["attacks", "rolled", "hits", "expected", "dealtHP", "dealtArmor", "takenHP", "takenArmor", "kills", "xp", "injuryCount"].forEach(function (_key)
 			{
 				total[_key] = members.reduce(function (_sum, p) { return _sum + p[_key]; }, 0);
 			});
@@ -1224,7 +1293,17 @@ CompactLogReport.prototype.createSummaryRow = function (_person)
 		add("\u2014", "cl-muted");
 		add("\u2014", "cl-muted");
 	}
-	[_person.dealtHP, _person.dealtArmor, _person.takenHP, _person.takenArmor, _person.kills].forEach(number);
+	[_person.dealtHP, _person.dealtArmor, _person.takenHP, _person.takenArmor, _person.kills, _person.xp || 0].forEach(number);
+	if (_person.injuries && _person.injuries.length !== 0)
+	{
+		var injuries = $('<td class="cl-r-injuries"></td>');
+		_person.injuries.forEach(function (_injury) { injuries.append($('<div></div>').html(CompactLog.parseBBCode(_injury.Text))); });
+		row.append(injuries);
+	}
+	else
+	{
+		row.append($('<td class="cl-r-injuries"></td>').text(_person.injuryCount || "\u2014").toggleClass("cl-muted", !_person.injuryCount));
+	}
 	return row;
 };
 

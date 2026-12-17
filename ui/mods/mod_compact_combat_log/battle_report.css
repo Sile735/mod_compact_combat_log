@@ -348,7 +348,9 @@
 .cl-report col.cl-r-hp { width: 7%; }
 .cl-report col.cl-r-effects { width: 22%; }
 .cl-report col.cl-r-name { width: auto; }
-.cl-report col.cl-r-number { width: 9.4%; }
+.cl-report col.cl-r-number { width: 8.8%; }
+.cl-report col.cl-r-count { width: 6.6%; }
+.cl-report col.cl-r-injuries { width: 14%; }
 
 .cl-report .cl-report-header th
 {
@@ -444,7 +446,8 @@
 .cl-report td.cl-r-result,
 .cl-report td.cl-r-armor,
 .cl-report td.cl-r-hp,
-.cl-report td.cl-r-number
+.cl-report td.cl-r-number,
+.cl-report td.cl-r-count
 {
 	text-align: center;
 }
@@ -609,6 +612,18 @@
 	pointer-events: none;
 }
 
+.cl-report .cl-portrait.is-dead
+{
+	background-color: rgba(30, 22, 12, 0.55);
+}
+
+.cl-report .cl-report-scroll .cl-portrait.is-dead img
+{
+	width: 100%;
+	left: 0;
+	top: 0;
+}
+
 .cl-report .cl-report-scroll .cl-report-skill img
 {
 	width: 3.6rem;
@@ -618,6 +633,7 @@
 }
 
 .cl-report .cl-r-effects img,
+.cl-report .cl-r-injuries img,
 .cl-report .cl-r-roll img
 {
 	height: 1.6rem;

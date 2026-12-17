@@ -39,7 +39,7 @@ Post Battle Summary:
 
     Anything no perk, effect or item accounts for shows as "other", so the lines always add up to the number the game used. With the setting off, the details show the game's own hit factors instead.
   - **Damage**: worked out like the hit chance, one short line per step, then armor and hitpoints before and after, fatigue:
-    - the **roll** and where its range comes from (`Rolled 92 of 85 to 100`, `+85 to +100 Greatsword`), then everything that raised or lowered it by name, on both sides (`×1.2 Executioner`, `×0.45 Nimble (target)`), and the sum: `92 ×1.2 ×0.45 = 49.7`
+    - the **roll** and where its range comes from (`Rolled 92 of 85 to 100 Greatsword`), then everything that raised or lowered it by name, on both sides (`×1.2 Executioner`, `×0.45 Nimble (target)`), and the sum: `92 ×1.2 ×0.45 = 49.7`
     - the **damage to armor**, which the game rolls separately, in the same way
     - how much **ignores armor**: the skill's own share, perks, and what the target's armor attachments take off
     - the **hitpoint damage**: what gets through the armor, what is left over once the armor is destroyed, a head hit: `(31.5 + 18.5) ×1.65 = 82.5`
@@ -66,7 +66,7 @@ Post Battle Summary:
 - **Battle report**: a large window with the whole battle, for a closer look. Open it with the button below the log's arrow, with **N** (can be changed in the mod's keybinds), or with the **Battle Report** button on the screen after a battle. The battle waits while it is open; N, Escape or the X closes it.
   - **Table**: every skill used, round by round, with names, backgrounds, weapons, roll and chance, result, armor and hitpoints lost (and left), and effects.
   - **Text**: every line of the log, from the first round on.
-  - **Summary**: per character the attacks, the hits next to the hits to be **expected** from the chances (green for clearly lucky, red for unlucky), damage dealt and taken, and kills. Click a column to sort by it.
+  - **Summary**: per character the attacks, the hits next to the hits to be **expected** from the chances (green for clearly lucky, red for unlucky), damage dealt and taken, kills, experience gained and injuries. Click a column to sort by it.
   - Filters, a choice of side and a search at the bottom; the details on hover work as in the log.
 - **Filters and search** in a small strip at the bottom right of the log:
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.
@@ -120,6 +120,12 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.7.2**
+- Battle report: the dead show a skull instead of an empty portrait, everyone else keeps their current portrait, and enemies who are gone show their initials.
+- Battle report: the Summary also lists the **experience** your men gained and everyone's **injuries**.
+- The details of a hit are split by fine lines into the hitpoint damage roll, the armor damage roll (the game rolls them separately), what ignores armor, and the result. A weapon that is the only source of a roll stands next to it.
+- Fixed "Only 43 armor to destroy" showing when plenty of armor was left.
 
 **0.7.1**
 - The lines of the log scroll between the tabs and the filter buttons instead of showing through behind them.

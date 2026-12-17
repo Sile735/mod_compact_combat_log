@@ -1,0 +1,783 @@
+/* The battle report window (battle_report.js), and the two buttons that open it */
+
+.tactical-screen .topbar-event-log-module .cl-report-open-button
+{
+	position: absolute;
+	top: 4.2rem;	/* right below the arrow, wherever other mods put that (Reforged) */
+	left: 0;
+	width: 4.5rem;
+	height: 4.1rem;
+}
+
+/* Reforged's larger panel: the arrow and this button together in the middle of the wood beside the log */
+.tactical-screen .new-log-container .topbar-event-log-module .l-expand-button
+{
+	top: 0;
+	bottom: 3.7rem;
+	right: 1.5rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-report-open-button img
+{
+	width: 2.4rem;
+	height: 2.4rem;
+	margin: 0.85rem 0 0 1.05rem;
+}
+
+.tactical-combat-result-screen .cl-report-result-button
+{
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: 3.0rem;
+	width: 17.5rem;
+	height: 4.3rem;
+	margin: auto;
+	line-height: 3.0rem;
+}
+
+/* ---------------------------------------------------------------- frame */
+
+.cl-report
+{
+	z-index: 40 !important;	/* above the battle (10) and the screen after it (30), below the tooltips */
+}
+
+.cl-report *
+{
+	-webkit-box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+.cl-report .cl-report-window
+{
+	position: absolute;
+	width: 122.0rem;	/* size and place: CompactLogReport.fit */
+	height: 76.8rem;
+	background-image: url("coui://gfx/ui/skin/dialog_background_01.png");
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	-webkit-box-shadow: 0 0 2.0rem rgba(0, 0, 0, 0.8);
+	box-shadow: 0 0 2.0rem rgba(0, 0, 0, 0.8);
+}
+
+.cl-report .cl-report-top,
+.cl-report .cl-report-bottom
+{
+	/* The picture's title and footer, unstretched, whatever the height of the window */
+	position: absolute;
+	left: 0;
+	right: 0;
+	background-image: url("coui://gfx/ui/skin/dialog_background_01.png");
+	background-size: 100% 76.8rem;
+	background-repeat: no-repeat;
+}
+
+.cl-report .cl-report-top
+{
+	top: 0;
+	height: 13.4rem;
+}
+
+.cl-report .cl-report-bottom
+{
+	bottom: 0;
+	height: 7.4rem;
+	background-position: 0 100%;
+}
+
+.cl-report .cl-report-title
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 8.0rem;
+	line-height: 8.0rem;
+	text-align: center;
+}
+
+.cl-report .cl-report-close
+{
+	position: absolute;
+	top: 1.6rem;
+	right: 1.8rem;
+	width: 5.2rem;
+	height: 4.1rem;
+	background-image: url("coui://gfx/ui/skin/button_03_default.png");
+	background-size: 5.2rem 4.1rem;
+	cursor: pointer;
+}
+
+.cl-report .cl-report-close:hover
+{
+	background-image: url("coui://gfx/ui/skin/button_03_hovered.png");
+}
+
+.cl-report .cl-report-close span
+{
+	position: absolute;
+	left: 1.6rem;
+	top: 1.75rem;
+	width: 2.0rem;
+	height: 0.35rem;
+	background-color: #dda21f;
+	-webkit-transform: rotate(45deg);
+	transform: rotate(45deg);
+}
+
+.cl-report .cl-report-close span + span
+{
+	-webkit-transform: rotate(-45deg);
+	transform: rotate(-45deg);
+}
+
+.cl-report .cl-report-tabs
+{
+	position: absolute;
+	top: 8.0rem;
+	left: 0;
+	right: 0;
+	height: 4.3rem;
+	text-align: center;
+	font-size: 0;
+}
+
+.cl-report .cl-report-tab
+{
+	display: inline-block;
+	width: 17.4rem;
+	height: 4.3rem;
+	margin: 0 1.0rem;
+	line-height: 4.0rem;
+	color: #b8a88a;
+	text-shadow: 1px 1px 1px #000;
+	background-image: url("coui://gfx/ui/skin/button_tab_default.png");
+	background-size: 17.4rem 4.3rem;
+	background-repeat: no-repeat;
+	cursor: pointer;
+}
+
+.cl-report .cl-report-tab:hover,
+.cl-report .cl-report-tab.is-active
+{
+	color: #dda21f;
+	background-image: url("coui://gfx/ui/skin/button_tab_hovered.png");
+}
+
+.cl-report .cl-report-page
+{
+	position: absolute;
+	top: 12.6rem;
+	left: 2.2rem;
+	right: 2.2rem;
+	bottom: 6.6rem;
+	background-image: url("coui://gfx/ui/mods/mod_compact_combat_log/parchment.png");
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+}
+
+.cl-report .cl-report-header
+{
+	position: absolute;
+	top: 1.4rem;
+	left: 2.0rem;
+	right: 3.4rem;
+	height: 4.4rem;
+	border-bottom: 2px solid rgba(90, 66, 34, 0.75);
+	background-color: rgba(120, 92, 50, 0.16);
+}
+
+.cl-report .cl-report-scroll
+{
+	position: absolute;
+	top: 5.8rem;
+	left: 2.0rem;
+	right: 2.0rem;
+	bottom: 1.8rem;
+	overflow-x: hidden;
+	overflow-y: scroll;
+}
+
+.cl-report.is-text .cl-report-header
+{
+	display: none;
+}
+
+.cl-report.is-text .cl-report-scroll
+{
+	top: 1.8rem;
+}
+
+.cl-report .cl-report-scroll::-webkit-scrollbar
+{
+	width: 1.4rem;
+}
+
+.cl-report .cl-report-scroll::-webkit-scrollbar-track
+{
+	background: rgba(60, 42, 20, 0.22);
+	border-radius: 0.5rem;
+}
+
+.cl-report .cl-report-scroll::-webkit-scrollbar-thumb
+{
+	background: rgba(84, 60, 32, 0.8);
+	border: 1px solid #a98a55;
+	border-radius: 0.5rem;
+}
+
+.cl-report .cl-report-scroll::-webkit-scrollbar-thumb:hover
+{
+	background: rgba(120, 88, 46, 0.95);
+}
+
+.cl-report .cl-report-empty
+{
+	position: absolute;
+	top: 16.0rem;
+	left: 0;
+	right: 0;
+	text-align: center;
+	color: #6e5e44;
+}
+
+/* ---------------------------------------------------------------- footer: filters and search */
+
+.cl-report .cl-report-footer
+{
+	position: absolute;
+	left: 2.6rem;
+	right: 2.6rem;
+	bottom: 1.2rem;
+	height: 3.6rem;
+}
+
+.cl-report .cl-report-filters
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	white-space: nowrap;
+	font-size: 0;
+}
+
+.cl-report .cl-report-sides
+{
+	position: absolute;
+	right: 23.0rem;
+	top: 0;
+	white-space: nowrap;
+	font-size: 0;
+}
+
+.cl-report .cl-report-filter
+{
+	display: inline-block;
+	height: 3.4rem;
+	line-height: 3.2rem;
+	min-width: 8.4rem;
+	padding: 0 1.2rem;
+	margin-right: 0.6rem;
+	text-align: center;
+	font-family: 'FreeUniversal-Regular';
+	font-size: 1.5rem;
+	color: #b8a88a;
+	border: 1px solid #6b5839;
+	border-radius: 0.3rem;
+	background-color: rgba(58, 26, 16, 0.75);
+	cursor: pointer;
+}
+
+.cl-report .cl-report-filter:hover
+{
+	color: #f4ead2;
+	border-color: #d8ba7c;
+}
+
+.cl-report .cl-report-filter.is-active
+{
+	color: #1e1408;
+	border-color: #f0d494;
+	background-color: #c08a2c;
+}
+
+.cl-report .cl-report-search
+{
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 22.0rem;
+	height: 3.4rem;
+	padding: 0 1.0rem;
+	border: 1px solid #c8a868;
+	border-radius: 0.3rem;
+	background-color: rgba(18, 12, 6, 0.9);
+	color: #f4ead2;
+	font-family: 'FreeUniversal-Regular';
+	font-size: 1.5rem;
+	outline: none;
+}
+
+.cl-report .cl-report-search::-webkit-input-placeholder
+{
+	color: #a8987a;
+}
+
+.cl-report .cl-report-search:focus
+{
+	border-color: #fff0c8;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.cl-report .cl-report-table
+{
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.cl-report col.cl-r-turn { width: 4.5%; }
+.cl-report col.cl-r-user { width: 14.5%; }
+.cl-report col.cl-r-target { width: 14.5%; }
+.cl-report col.cl-r-ability { width: 14%; }
+.cl-report col.cl-r-roll { width: 7.5%; }
+.cl-report col.cl-r-result { width: 9%; }
+.cl-report col.cl-r-armor { width: 7%; }
+.cl-report col.cl-r-hp { width: 7%; }
+.cl-report col.cl-r-effects { width: 22%; }
+.cl-report col.cl-r-name { width: auto; }
+.cl-report col.cl-r-number { width: 9.4%; }
+
+.cl-report .cl-report-header th
+{
+	height: 4.2rem;
+	padding: 0 0.4rem;
+	vertical-align: middle;
+	text-align: center;
+	line-height: 1.6rem;
+	color: #3a2812;
+	border-right: 1px solid rgba(90, 66, 34, 0.35);
+}
+
+.cl-report .cl-report-header th:last-child
+{
+	border-right: 0;
+}
+
+.cl-report .cl-report-header th.is-sortable
+{
+	cursor: pointer;
+}
+
+.cl-report .cl-report-header th.is-sortable:hover
+{
+	background-color: rgba(255, 236, 190, 0.45);
+}
+
+.cl-report .cl-report-header th.is-sorted:after
+{
+	content: "";
+	display: inline-block;
+	margin-left: 0.5rem;
+	vertical-align: middle;
+	border-left: 0.45rem solid transparent;
+	border-right: 0.45rem solid transparent;
+	border-top: 0.6rem solid #3a2812;
+}
+
+.cl-report .cl-report-header th.is-sorted.is-up:after
+{
+	border-top: 0;
+	border-bottom: 0.6rem solid #3a2812;
+}
+
+.cl-report .cl-report-scroll td
+{
+	padding: 0.4rem 0.5rem;
+	height: 4.6rem;
+	vertical-align: middle;
+	line-height: 1.7rem;
+	border-right: 1px solid rgba(90, 66, 34, 0.22);
+	overflow: hidden;
+	word-wrap: break-word;
+}
+
+.cl-report .cl-report-scroll td:last-child
+{
+	border-right: 0;
+}
+
+.cl-report .cl-report-scroll tr.is-first td
+{
+	border-top: 1px solid rgba(90, 66, 34, 0.4);
+}
+
+.cl-report .cl-report-scroll tr.is-more td
+{
+	border-top: 1px dotted rgba(90, 66, 34, 0.35);
+}
+
+.cl-report .cl-report-scroll tr.is-more td.cl-r-turn,
+.cl-report .cl-report-scroll tr.is-more td.cl-r-user,
+.cl-report .cl-report-scroll tr.is-more td.cl-r-ability
+{
+	border-top: 0;
+}
+
+.cl-report .cl-report-scroll tr:hover td
+{
+	background-color: rgba(255, 240, 200, 0.35);
+}
+
+.cl-report .cl-report-scroll tr.cl-report-round-row td
+{
+	height: auto;
+	padding: 0;
+	border: 0;
+	background-color: transparent;
+}
+
+.cl-report td.cl-r-turn,
+.cl-report td.cl-r-roll,
+.cl-report td.cl-r-result,
+.cl-report td.cl-r-armor,
+.cl-report td.cl-r-hp,
+.cl-report td.cl-r-number
+{
+	text-align: center;
+}
+
+.cl-report .cl-report-scroll tr.is-ally td.cl-r-turn
+{
+	border-left: 0.3rem solid #1e468f;
+}
+
+.cl-report .cl-report-scroll tr.is-enemy td.cl-r-turn
+{
+	border-left: 0.3rem solid #8f1e1e;
+}
+
+.cl-report .cl-report-round
+{
+	margin: 1.0rem 0 0.2rem 0;
+	height: 2.8rem;
+	line-height: 2.8rem;
+	text-align: center;
+	color: #3a2812;
+	background-color: rgba(120, 92, 50, 0.22);
+	border-top: 1px solid rgba(90, 66, 34, 0.5);
+	border-bottom: 1px solid rgba(90, 66, 34, 0.5);
+}
+
+.cl-report .cl-report-block:first-child .cl-report-round:first-child,
+.cl-report .cl-report-scroll > .cl-report-round:first-child
+{
+	margin-top: 0;
+}
+
+/* Links keep the color of the text around them, as in the log */
+.cl-report .cl-report-scroll div.msu-nested-tooltip-source
+{
+	color: inherit !important;
+}
+
+.cl-report .cl-report-scroll div.msu-nested-tooltip-source:hover
+{
+	text-decoration: underline;
+}
+
+.cl-report .cl-muted
+{
+	color: #6e5e44;
+}
+
+.cl-report .cl-report-note
+{
+	font-size: 1.2rem;
+	line-height: 1.4rem;
+}
+
+.cl-report .cl-report-value
+{
+	font-weight: bold;
+}
+
+.cl-report .cl-report-stray
+{
+	color: #8f4e14;
+}
+
+.cl-report .cl-report-death,
+.cl-report td.is-unlucky
+{
+	color: #8f1e1e;
+}
+
+.cl-report .cl-report-down
+{
+	color: #9a6a00;
+}
+
+.cl-report td.is-lucky
+{
+	color: #135213;
+}
+
+.cl-report .cl-report-result
+{
+	text-transform: uppercase;
+}
+
+.cl-report .cl-report-result.is-hit { color: #7a5200; }
+.cl-report .cl-report-result.is-miss { color: #6e5e44; }
+.cl-report .cl-report-result.is-shield { color: #3d5470; }
+.cl-report .cl-report-result.is-used { color: #135213; }
+.cl-report .cl-report-result.is-head { color: #a3340b; }
+.cl-report .cl-report-result.is-down { color: #9a6a00; }
+.cl-report .cl-report-result.is-kill { color: #a01010; }
+
+.cl-report .cl-report-scroll tr.is-total td
+{
+	height: 3.4rem;
+	font-weight: bold;
+	border-top: 2px solid rgba(90, 66, 34, 0.6);
+}
+
+/* Picture and name next to each other */
+.cl-report .cl-report-person
+{
+	display: table;
+	width: 100%;
+	table-layout: fixed;
+}
+
+.cl-report .cl-report-picture,
+.cl-report .cl-report-skill
+{
+	display: table-cell;
+	width: 4.4rem;
+	vertical-align: middle;
+	line-height: 0;
+}
+
+.cl-report .cl-report-name
+{
+	display: table-cell;
+	vertical-align: middle;
+}
+
+.cl-report .cl-portrait-link
+{
+	display: inline-block;
+	line-height: 0;
+}
+
+.cl-report .cl-portrait
+{
+	display: inline-block;
+	position: relative;
+	width: 3.7rem;
+	height: 3.7rem;
+	overflow: hidden;
+	border-radius: 0.3rem;
+	border: 1px solid #8a7550;
+	background-color: rgba(30, 22, 12, 0.2);
+}
+
+.cl-report .cl-portrait.cl-portrait-ally { border-color: #2f5aa8; }
+.cl-report .cl-portrait.cl-portrait-enemy { border-color: #9e2d2d; }
+
+.cl-report .cl-portrait.is-fallback
+{
+	line-height: 3.5rem;
+	font-size: 1.3rem;
+	text-align: center;
+	color: #3d3d3d;
+}
+
+.cl-report .cl-report-scroll .cl-portrait img
+{
+	position: absolute;
+	width: 145%;
+	max-width: none;
+	height: auto;
+	left: -22.5%;
+	top: -14%;
+	margin: 0;
+	pointer-events: none;
+}
+
+.cl-report .cl-report-scroll .cl-report-skill img
+{
+	width: 3.6rem;
+	height: 3.6rem;
+	border-radius: 0.3rem;
+	border: 1px solid rgba(110, 94, 68, 0.55);
+}
+
+.cl-report .cl-r-effects img,
+.cl-report .cl-r-roll img
+{
+	height: 1.6rem;
+	width: auto;
+	vertical-align: middle;
+	margin: 0 0.2rem 0 0;
+	position: relative;
+	top: -0.1rem;
+}
+
+.cl-report .cl-r-effects img[src*="/ui/items/"]
+{
+	height: 2.4rem;
+	margin: -0.4rem 0 -0.4rem -0.2rem;
+	top: 0;
+}
+
+.cl-report span.cl-hl
+{
+	background-color: rgba(255, 212, 60, 0.75);
+	border-radius: 0.3rem;
+}
+
+/* ---------------------------------------------------------------- text: the lines look as in the log, only larger */
+
+.cl-report .cl-report-scroll .entry.cl-entry
+{
+	margin-top: 0.4rem;
+	line-height: 1.6rem;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry img,
+.cl-report .cl-report-scroll .entry.cl-plain-entry img
+{
+	height: 1.4rem;
+	width: auto;
+	vertical-align: middle;
+	margin: 0 0.1rem 0 0.15rem;
+	position: relative;
+	top: -0.1rem;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-part + .cl-part:before
+{
+	content: " \00B7 ";
+	color: #6e5e44;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-head + .cl-roll:before
+{
+	content: " ";
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-extra
+{
+	font-style: italic;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry div.msu-nested-tooltip-source
+{
+	color: inherit !important;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry div.msu-nested-tooltip-source:hover
+{
+	text-decoration: underline;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-head + .cl-stats:before
+{
+	content: " ";
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry img[src*="/ui/items/"]
+{
+	height: 2.2rem;
+	margin: -0.4rem -0.2rem -0.4rem 0;
+	top: 0;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-morale-summary
+{
+	cursor: pointer;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-morale-summary:hover .cl-arrow
+{
+	opacity: 0.6;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry .cl-morale-text
+{
+	display: none;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry.is-morale-collapsed .cl-morale-text
+{
+	display: inline;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry.is-morale-collapsed .cl-morale
+{
+	display: none;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry.is-morale-collapsed.cl-morale-found .cl-morale
+{
+	display: inline;
+}
+
+.cl-report .cl-report-scroll .cl-arrow
+{
+	display: inline-block;
+	width: 0;
+	height: 0;
+	vertical-align: middle;
+	border-left: 0.4rem solid transparent;
+	border-right: 0.4rem solid transparent;
+	border-top: 0.6rem solid #6e5e44;
+	border-bottom: 0;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry.is-morale-collapsed .cl-arrow
+{
+	border-top: 0.4rem solid transparent;
+	border-bottom: 0.4rem solid transparent;
+	border-left: 0.6rem solid #6e5e44;
+	border-right: 0;
+}
+
+.cl-report .cl-report-scroll .entry span.cl-hl
+{
+	background: -webkit-linear-gradient(top, rgba(255, 222, 80, 0) 0%, rgba(255, 216, 64, 0.72) 14%, rgba(250, 200, 40, 0.78) 86%, rgba(250, 200, 40, 0) 100%);
+	border-radius: 0.3rem;
+	padding: 0 0.08rem;
+	margin: 0 -0.08rem;
+	-webkit-box-shadow: 0 0 0.25rem rgba(255, 200, 40, 0.45);
+	box-shadow: 0 0 0.25rem rgba(255, 200, 40, 0.45);
+}
+
+.cl-report .cl-report-scroll .entry
+{
+	padding: 0.3rem 0.8rem;
+	border-bottom: 1px solid rgba(90, 66, 34, 0.15);
+}
+
+.cl-report .cl-report-scroll .entry.text-font-very-small
+{
+	font-size: 1.5rem;
+	line-height: 2.0rem;
+	margin-top: 0;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry img,
+.cl-report .cl-report-scroll .entry.cl-plain-entry img
+{
+	height: 1.7rem;
+}
+
+.cl-report .cl-report-scroll .entry.cl-entry img[src*="/ui/items/"]
+{
+	height: 2.6rem;
+}

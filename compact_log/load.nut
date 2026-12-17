@@ -9,3 +9,4 @@
 ::include("compact_log/fragments.nut");
 ::include("compact_log/tooltips.nut");
 ::include("compact_log/settings.nut");
+::include("compact_log/report.nut");

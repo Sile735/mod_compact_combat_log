@@ -62,9 +62,15 @@ CL.Table <- {
 		local portrait = this.getEntityPortrait(_entity);
 		local plainName = "";
 		try { plainName = _entity.getName(); } catch (e) {}
+		local background = "";
+		if (::MSU.isKindOf(_entity, "player"))
+		{
+			try { background = _entity.getBackground().getNameOnly(); } catch (e) {}
+		}
 		return {
 			ID = _entity.getID(),
 			PlainName = plainName,
+			Background = background,
 			Name = T.entity(_entity),
 			Tooltip = T.link("X", "Entity+" + _entity.getID()),
 			Side = CL.sideOf(_entity),
@@ -83,7 +89,16 @@ CL.Table <- {
 		local iconBB = "";
 		if (iconPath != null && iconPath != "")
 			iconBB = tooltipID == null ? T.icon(iconPath) : T.iconLink(iconPath, tooltipID);
+		local weapon = "";
+		try
+		{
+			local item = _skill.getItem();
+			if (item != null && !::MSU.isNull(item))
+				weapon = item.getName();
+		}
+		catch (e) {}
 		return {
+			Weapon = weapon,
 			PlainName = _skill.getName(),
 			Icon = iconBB,
 			Name = T.skillName(_skill, _user)
@@ -126,6 +141,9 @@ CL.Table <- {
 			Ability = this.buildAbilityData(_skill, user),
 			Target = this.buildEntityData(target),
 			IsAstray = _attackInfo.IsAstray == true,
+			Round = CL.getRound(),
+			Chance = usesChance ? _attackInfo.ChanceToHit : null,
+			Roll = usesChance && CL.getSetting("ShowRolls") ? _attackInfo.Roll : null,
 			ChancePct = chancePct,
 			ChanceRoll = chanceRoll,
 			HitState = isHit ? "hit" : "miss"
@@ -144,6 +162,7 @@ CL.Table <- {
 			EventID = _frame.ID + "",
 			Cat = isHit ? "hit" : "miss",
 			HitState = isHit ? "hit" : "miss",
+			Roll = CL.getSetting("ShowRolls") ? info.Roll : null,
 			Consequence = this.makeConsequence(note, target),
 			ConsequenceKind = "reroll"
 		});
@@ -190,6 +209,7 @@ CL.Table <- {
 			Ability = this.buildAbilityData(_skill, _user),
 			Target = targetData,
 			IsSelf = isSelf,
+			Round = CL.getRound(),
 			ChancePct = "",
 			ChanceRoll = "",
 			HitState = "skill"
@@ -201,10 +221,37 @@ CL.Table <- {
 	}
 
 	// Called from CL.sendDamage: adds damage numbers and combat consequences (destroyed armor, injuries, kill)
-	function onDamage( _eventID, _entity, _hitInfo, _before, _hpDamage, _armorDamage, _hpAfter, _armorAfter, _isHead, _isArmorDestroyed, _newInjuries, _isDead, _isStruckDown, _deathIcon, _deathWord, _recordID )
+	function onDamage( _eventID, _entity, _hitInfo, _before, _hpDamage, _armorDamage, _hpAfter, _armorAfter, _isHead, _isArmorDestroyed, _newInjuries, _isDead, _isStruckDown, _deathIcon, _deathWord, _recordID, _deathText = "", _attacker = null, _skill = null )
 	{
+		// The numbers themselves, for the battle report
+		local hit = {
+			Entity = this.buildEntityData(_entity),
+			HP = ::Math.min(_hpDamage, _before.HP),
+			HPText = _hpDamage > 0 ? T.recordLink("-" + _hpDamage, _recordID) : "",
+			HPLeft = _hpAfter,
+			HPMax = _before.HPMax,
+			Armor = _armorDamage,
+			ArmorText = _armorDamage > 0 ? T.recordLink("-" + _armorDamage, _recordID) : "",
+			ArmorLeft = _armorAfter,
+			ArmorMax = _before.ArmorMax,
+			IsHead = _isHead,
+			IsDead = _isDead,
+			IsStruckDown = _isStruckDown,
+			ResultText = T.recordLink(_isDead ? (_isStruckDown ? "Struck down" : "Killed") : _isHead ? "Headshot" : "Hit", _recordID),
+			DeathText = _isDead ? _deathText : "",
+			Attacker = _attacker != null && !::MSU.isNull(_attacker) ? this.buildEntityData(_attacker) : null,
+			Source = _skill != null && !::MSU.isNull(_skill) ? this.buildAbilityData(_skill, null) : null,
+			Round = CL.getRound()
+		};
 		if (!this.isAbilityEvent(_eventID))
+		{
+			// Bleeding, fire and the like: no one's skill, so only the report lists it
+			hit.Injuries <- [];
+			foreach (s in _newInjuries)
+				hit.Injuries.push({ Text = T.skill(s, _entity), Entity = hit.Entity });
+			CL.sendUI("CL_historyDamage", { EventID = _eventID + "", Hit = hit });
 			return;
+		}
 
 		local isDifferentTarget = (_eventID in this.RowTargets) && this.RowTargets[_eventID] != null && this.RowTargets[_eventID] != _entity.getID();
 		local hasNoTarget = !(_eventID in this.RowTargets) || this.RowTargets[_eventID] == null;
@@ -230,7 +277,8 @@ CL.Table <- {
 
 		local payload = {
 			EventID = _eventID + "",
-			DamageParts = dmgParts
+			DamageParts = dmgParts,
+			Hit = hit
 		};
 		if (_isDead)
 			payload.Death <- T.recordIcon(_deathIcon, _recordID) + _deathWord;

@@ -315,7 +315,7 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 		text += " " + T.recordIcon(deathIcon, record) + deathWord;
 
 	CL.send(_eventID, text, isDead ? "kill" : "damage", CL.sideOf(_entity), CL.getCurrentFrame() != null ? "hit" : "other");
-	CL.Table.onDamage(_eventID, _entity, _hitInfo, _before, hpDamage, armorDamage, hpAfter, armorAfter, isHead, isArmorDestroyed, newInjuries, isDead, isStruckDown, deathIcon, deathWord, record);
+	CL.Table.onDamage(_eventID, _entity, _hitInfo, _before, hpDamage, armorDamage, hpAfter, armorAfter, isHead, isArmorDestroyed, newInjuries, isDead, isStruckDown, deathIcon, deathWord, record, deathText, _attacker, _skill);
 	CL.sendExtras(_eventID, extras);
 }
 

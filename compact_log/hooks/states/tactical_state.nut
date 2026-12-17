@@ -7,8 +7,20 @@
 	{
 		if (::CompactLog.IsSearchFocused)
 			return true;
+		if (::CompactLog.Report.IsOpen)
+			return ::CompactLog.Report.onKeyInput(_key);
 		return __original(_key);
 	}}.onKeyInput;
+
+	// The battle report covers the battlefield: only the cursor moves, the clicks are the window's
+	q.onMouseInput = @(__original) { function onMouseInput( _mouse )
+	{
+		if (!::CompactLog.Report.IsOpen)
+			return __original(_mouse);
+		if (_mouse.getID() == 6)
+			::Cursor.setPosition(_mouse.getX(), _mouse.getY());
+		return true;
+	}}.onMouseInput;
 
 	// Never carry the typing state into the next battle
 	q.onInit = @(__original) { function onInit()
@@ -18,6 +30,8 @@
 		::CompactLog.MoraleSummaries = {};
 		::CompactLog.MoraleSummariesOrder = [];
 		::CompactLog.Table.reset();
+		::CompactLog.Report.IsOpen = false;
+		::CompactLog.startBattle();
 		return __original();
 	}}.onInit;
 

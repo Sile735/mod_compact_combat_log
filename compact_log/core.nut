@@ -21,7 +21,7 @@ CL.NextEventID <- 0;
 CL.NextRecordID <- 0;
 CL.Records <- {};			// record ID -> { Title, Lines = [{ Icon, Text }] }
 CL.RecordOrder <- [];		// record IDs, oldest first (the oldest are dropped past MaxRecords)
-CL.MaxRecords <- 600;
+CL.MaxRecords <- 6000;		// enough for a whole battle: the battle report keeps every line hoverable
 CL.LastEventByUser <- {};	// entity ID -> event ID of its latest attack (shield hits of projectiles land later)
 CL.AmbientFrame <- -1;		// game frame of the current "ambient" event (fragments outside any attack)
 CL.AmbientID <- null;
@@ -99,7 +99,13 @@ CL.getJSHandle <- function()
 	if (!("EventLog" in ::Tactical) || ::MSU.isNull(::Tactical.EventLog))
 		return null;
 	local module = typeof ::Tactical.EventLog == "instance" ? ::Tactical.EventLog.get() : ::Tactical.EventLog;
-	return module.m.JSHandle;
+	local handle = module.m.JSHandle;
+	if (handle != null && CL.AnnouncedBattle != CL.BattleID)
+	{
+		CL.AnnouncedBattle = CL.BattleID;
+		handle.asyncCall("CL_newBattle", CL.BattleID);
+	}
+	return handle;
 }
 
 // A normal log line, as the game would write it
@@ -128,7 +134,7 @@ CL.send <- function( _eventID, _text, _kind = "part", _side = null, _cat = null,
 	CL.Discovery = null;	// any other line ends a line of sighted enemies (addDiscovery keeps its own going)
 	local handle = CL.getJSHandle();
 	if (handle != null)
-		handle.asyncCall("CL_addFragment", { EventID = _eventID + "", Text = _text, Kind = _kind, Side = _side, Cat = _cat, Replace = _replace, CollapseMorale = CL.getSetting("CollapseMorale") });
+		handle.asyncCall("CL_addFragment", { EventID = _eventID + "", Text = _text, Kind = _kind, Side = _side, Cat = _cat, Replace = _replace, CollapseMorale = CL.getSetting("CollapseMorale"), Round = CL.getRound() });
 }
 
 // Sends a structured UI message (used by the Abilities table), respecting active buffers so updates arrive in order.

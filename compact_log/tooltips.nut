@@ -4,6 +4,13 @@ local howTo = "\n\nLit: shown. Click to hide them, click again to show them.\nRi
 
 ::CompactLog.Mod.Tooltips.setTooltips({
 	Event = ::MSU.Class.CustomTooltip(@(_data) ::CompactLog.getRecordTooltip(_data.ExtraData)),
+	Report = {
+		open = ::MSU.Class.BasicTooltip("Battle Report", "Opens a large window with the whole battle: every attack and skill in a table, the full log as text, and a summary for each character. The battle waits while it is open."),
+		side = ::MSU.Class.BasicTooltip("Side", "Shows what everyone did, only your side, or only the enemies."),
+		expected = ::MSU.Class.BasicTooltip("Expected hits", "The average of all the hit chances: how often these attacks should have hit. Compare it with the hits to see who was lucky.\n\nOnly attacks that had to roll count, for both."),
+		taken = ::MSU.Class.BasicTooltip("Damage taken", "All hitpoints and armor lost, whatever the cause: attacks, bleeding, fire and so on."),
+		dealt = ::MSU.Class.BasicTooltip("Damage dealt", "Hitpoints and armor the other side lost to this character. Damage to their own side does not count.")
+	},
 	Tab = {
 		log = ::MSU.Class.BasicTooltip("Combat Log", "Shows battle events as a compact text stream."),
 		table = ::MSU.Class.BasicTooltip("Abilities Table", "Shows ability usages in battle as a table with character portraits, ability icons, hit chance and roll, damage done, and consequences.")

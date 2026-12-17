@@ -6,7 +6,7 @@
 ::CompactLog <- {
 	ID = "mod_compact_combat_log",
 	Name = "Compact Combat Log",
-	Version = "0.6.0",	// keep in sync with the GitHub release tag
+	Version = "0.7.0",	// keep in sync with the GitHub release tag
 	GitHubURL = "https://github.com/Sile735/mod_compact_combat_log"
 };
 
@@ -39,7 +39,9 @@ queueLoadOrder.push(">mod_reforged");
 	::include("compact_log/load.nut");
 
 	::Hooks.registerJS("ui/mods/mod_compact_combat_log/event_log.js");
+	::Hooks.registerJS("ui/mods/mod_compact_combat_log/battle_report.js");
 	::Hooks.registerCSS("ui/mods/mod_compact_combat_log/event_log.css");
+	::Hooks.registerCSS("ui/mods/mod_compact_combat_log/battle_report.css");
 });
 
 // The hooks go in the Late bucket so that they wrap Modular Vanilla's and Reforged's versions of the same functions

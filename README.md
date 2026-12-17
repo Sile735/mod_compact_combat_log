@@ -57,6 +57,11 @@ Abilities Table tab:
 - **No repeated words:** the game's descriptive lines ("X's heavy throw knocks Y back") are left out, since the line already shows the effects and the knock back. A setting keeps them. Anything else written during an attack (by the game or other mods) stays in the same line, in italics.
 - **Morale checks fold into a summary**, such as `3 allies failed, 2 enemies succeeded`, so a death or a rout does not flood the log. Hover it to see who, with the chance, the roll and the change. Click it to open or close the checks of that line; the arrow button next to the morale filter does it for every line. A setting says whether they start open or folded. A search still finds what is inside.
 - **Abilities table tab**: switch between the **Log** text stream and the **Abilities** table at the top of the combat log. Each ability usage is shown as a structured row (with multi-target and stray-shot attacks grouped together) with columns for **User** (portrait), **Skill** (icon), **Target** (portrait), **Hit %** (chance and roll color-coded by hit/miss/shield), **Damage**, and **Consequences** (each affected character shown by portrait with broken shields, destroyed armor, injuries, kills, status effects, displacement, stat changes, and morale checks, folded into a badge when there are several). All tooltips, filters, and search work in both tabs. The table stays at the newest row until you scroll up to read older ones.
+- **Battle report**: a large window with the whole battle, for a closer look. Open it with the button below the log's arrow, with **N** (can be changed in the mod's keybinds), or with the **Battle Report** button on the screen after a battle. The battle waits while it is open; N, Escape or the X closes it.
+  - **Table**: every skill used, round by round, with names, backgrounds, weapons, roll and chance, result, armor and hitpoints lost (and left), and effects.
+  - **Text**: every line of the log, from the first round on.
+  - **Summary**: per character the attacks, the hits next to the hits to be **expected** from the chances (green for clearly lucky, red for unlucky), damage dealt and taken, and kills. Click a column to sort by it.
+  - Filters, a choice of side and a search at the bottom; the details on hover work as in the log.
 - **Filters and search** in a small strip at the bottom right of the log:
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.
   - The magnifier opens a search box: only lines with your text stay (a name, a skill, an injury), with the text marked in yellow. While you type, the game's hotkeys are off; Enter goes back to the battle, Escape closes the search.
@@ -109,6 +114,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.7.0**
+- New **battle report**: a large window with the whole battle as a table, as text, and summed up per character (hits against expected hits, damage dealt and taken, kills). Open it with the button below the log's arrow, with N, or from the screen after a battle.
 
 **0.6.0**
 - New **Abilities** tab next to the log: a table with a row for every skill used, with portraits, skill icons, hit chance and roll, damage and consequences (by [kovasap](https://github.com/kovasap)).

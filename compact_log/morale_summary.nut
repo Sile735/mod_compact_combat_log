@@ -25,7 +25,7 @@ CL.getMoraleOutcome <- function( _change, _isGood )
 }
 
 // _text: the details of this check, e.g. "62%, rolled 71: Steady to Wavering"
-CL.addMoraleCheck <- function( _eventID, _entity, _outcome, _text )
+CL.addMoraleCheck <- function( _eventID, _entity, _outcome, _text, _singleText = null )
 {
 	if (!(_eventID in CL.MoraleSummaries))
 	{
@@ -73,4 +73,26 @@ CL.addMoraleCheck <- function( _eventID, _entity, _outcome, _text )
 	for (local i = 1; i < parts.len(); i++)
 		text += ", " + parts[i];
 	CL.send(_eventID, text, "morale-summary", CL.sideOf(_entity), "morale");
+
+	// Compact collapsed badge for the Abilities table: counts failed / gained checks behind a hoverable morale icon
+	local failedCount = 0;
+	local gainedCount = 0;
+	foreach (c in summary.Checks)
+	{
+		if (c.Outcome == "failed")
+			failedCount++;
+		else if (c.Outcome == "gained")
+			gainedCount++;
+	}
+	local badgeParts = [];
+	if (failedCount > 0)
+		badgeParts.push(T.color(T.recordLink("-" + failedCount, summary.RecordID), T.Negative));
+	if (gainedCount > 0)
+		badgeParts.push(T.color(T.recordLink("+" + gainedCount, summary.RecordID), T.Positive));
+	if (badgeParts.len() == 0)
+		badgeParts.push(T.color(T.recordLink(summary.Checks.len() + "", summary.RecordID), T.Muted));
+	local compactText = T.recordIcon("ui/icons/morale.png", summary.RecordID) + badgeParts.reduce(@(a, b) a + "/" + b);
+	local expandedText = summary.Checks.len() == 1 && _singleText != null ? _singleText : (T.icon("ui/icons/morale.png") + text);
+	local singleEntity = summary.Checks.len() == 1 ? _entity : null;
+	CL.Table.onMorale(_eventID, compactText, expandedText, singleEntity);
 }

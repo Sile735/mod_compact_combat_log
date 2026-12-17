@@ -130,6 +130,7 @@ CL.sendAttack <- function( _skill, _attackInfo, _frame )
 	CL.EventsWithHead[_frame.ID] <- true;
 	CL.send(_frame.ID, text, "head", CL.sideOf(user), isHit ? "hit" : "miss");
 	CL.send(_frame.ID, result, "roll");
+	CL.Table.onAttack(_skill, _attackInfo, _frame, record);
 }
 
 // Some effects let the defender roll again after the roll was shown (RerollDefenseChance)
@@ -142,6 +143,7 @@ CL.sendReroll <- function( _frame )
 	]);
 	local text = T.recordLink("reroll", record) + " " + T.icon(T.Dice) + T.color(info.Roll + "", isHit ? T.Positive : T.Negative) + " " + (isHit ? T.color("hit", T.Positive) : T.color("miss", T.Negative));
 	CL.send(_frame.ID, text, "roll");
+	CL.Table.onReroll(_frame, record);
 }
 
 // ---------------------------------------------------------------- damage: body part, armor, hitpoints, injury, kill
@@ -297,11 +299,15 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 		else if (armorAfter != null)
 			text += T.color("(" + armorAfter + ")", T.Muted);
 	}
-	if (hpDamage > 0 || armorDamage <= 0)
+	if (hpDamage > 0)
 	{
 		text += " " + T.icon("ui/icons/health.png") + "-" + hpDamage;
 		if (!isDead)
 			text += T.color("(" + hpAfter + ")", T.Muted);
+	}
+	else if (armorDamage <= 0)
+	{
+		text += " " + T.color("0", T.Muted);
 	}
 	foreach (s in newInjuries)
 		text += " " + T.skill(s, _entity);
@@ -309,6 +315,7 @@ CL.sendDamage <- function( _entity, _attacker, _skill, _hitInfo, _before, _lines
 		text += " " + T.recordIcon(deathIcon, record) + deathWord;
 
 	CL.send(_eventID, text, isDead ? "kill" : "damage", CL.sideOf(_entity), CL.getCurrentFrame() != null ? "hit" : "other");
+	CL.Table.onDamage(_eventID, _entity, _hitInfo, _before, hpDamage, armorDamage, hpAfter, armorAfter, isHead, isArmorDestroyed, newInjuries, isDead, isStruckDown, deathIcon, deathWord, record);
 	CL.sendExtras(_eventID, extras);
 }
 
@@ -337,7 +344,11 @@ CL.sendShieldHit <- function( _info, _shield, _conditionBefore, _lines, _eventID
 		text += T.color("shield destroyed", T.Negative);
 	else
 		text += "-" + damage + T.color("(" + ::Math.floor(after) + ")", T.Muted);
+	local target = "TargetEntity" in _info && !::MSU.isNull(_info.TargetEntity) ? _info.TargetEntity : null;
+	if (target != null)
+		CL.markReported(_eventID, target.getID() + "#shield");
 	CL.send(_eventID, text, "shield", null, "miss");
+	CL.Table.onShieldHit(_eventID, _shield.getName(), damage, after, isDestroyed, record, true, target);
 	CL.sendExtras(_eventID, extras);
 }
 
@@ -514,8 +525,9 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 		text += T.recordIcon(T.Dice, record) + T.color(_info.Rolls[0] + "", isGood ? T.Positive : T.Negative);
 	text += " " + outcome;
 
+	local singleMorale = T.recordIcon("ui/icons/morale.png", record) + outcome;
 	local details = chance + "%" + (_info.Rolls.len() != 0 ? ", rolled " + _info.Rolls[0] : "") + ": " + (isChanged ? ::Const.MoraleStateName[_info.OldState] + " to " + ::Const.MoraleStateName[newState] : "stays " + ::Const.MoraleStateName[newState]);
-	CL.addMoraleCheck(_eventID, _entity, CL.getMoraleOutcome(_info.Change, isGood), details);
+	CL.addMoraleCheck(_eventID, _entity, CL.getMoraleOutcome(_info.Change, isGood), details, singleMorale);
 	CL.send(_eventID, text, "morale", CL.sideOf(_entity), "morale");
 	CL.sendExtras(_eventID, extras);
 }
@@ -614,15 +626,17 @@ CL.sendUse <- function( _skill, _user, _target, _before, _lines, _frame )
 	if (fatSpent > 0)
 		lines.push({ Icon = "ui/icons/fatigue.png", Text = "Fatigue built: " + fatSpent + " (" + _user.getFatigue() + " of " + _user.getFatigueMax() + ")" });
 
+	local statsRecord = null;
 	if (parts.len() != 0)
 	{
-		local record = CL.addRecord(_user.getName() + ": " + _skill.getName(), lines);
+		statsRecord = CL.addRecord(_user.getName() + ": " + _skill.getName(), lines);
 		local stats = "";
 		foreach (i, part in parts)
-			stats += (i == 0 ? "" : " ") + (i == 0 ? T.recordIcon(part[0], record) : T.icon(part[0])) + part[1];
+			stats += (i == 0 ? "" : " ") + (i == 0 ? T.recordIcon(part[0], statsRecord) : T.icon(part[0])) + part[1];
 		CL.send(_frame.ID, stats, "stats");
 	}
 	CL.EventsWithHead[_frame.ID] <- true;
+	CL.Table.onUse(_skill, _user, _target, _before, statsRecord, parts, _frame);
 	CL.sendExtras(_frame.ID, extras);
 }
 

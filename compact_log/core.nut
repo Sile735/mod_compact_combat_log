@@ -131,6 +131,19 @@ CL.send <- function( _eventID, _text, _kind = "part", _side = null, _cat = null,
 		handle.asyncCall("CL_addFragment", { EventID = _eventID + "", Text = _text, Kind = _kind, Side = _side, Cat = _cat, Replace = _replace, CollapseMorale = CL.getSetting("CollapseMorale") });
 }
 
+// Sends a structured UI message (used by the Abilities table), respecting active buffers so updates arrive in order.
+CL.sendUI <- function( _method, _payload )
+{
+	if (CL.Buffers.len() != 0)
+	{
+		CL.Buffers.top().push({ UI = true, Method = _method, Payload = _payload });
+		return;
+	}
+	local handle = CL.getJSHandle();
+	if (handle != null)
+		handle.asyncCall(_method, _payload);
+}
+
 CL.sideOf <- function( _entity )
 {
 	if (_entity == null || ::MSU.isNull(_entity))
@@ -154,7 +167,12 @@ CL.endBuffer <- function()
 CL.flushBuffer <- function( _buffer )
 {
 	foreach (f in _buffer)
-		CL.send(f[0], f[1], f[2], f[3], f[4], f[5]);
+	{
+		if (typeof f == "table" && "UI" in f)
+			CL.sendUI(f.Method, f.Payload);
+		else
+			CL.send(f[0], f[1], f[2], f[3], f[4], f[5]);
+	}
 }
 
 // Lines captured during an event that no hook replaced: shown in the event's own line, in italics
@@ -198,9 +216,14 @@ CL.sendExtras <- function( _eventID, _lines )
 	{
 		if (CL.isFlavour(_eventID, line))
 			continue;
+		local isHeal = line.find(" heals for ") != null;
 		line = CL.rewriteLine(line);
 		if (line != null)
+		{
 			CL.send(_eventID, line, "extra");
+			if (isHeal)
+				CL.Table.onHeal(_eventID, line);
+		}
 	}
 }
 
@@ -282,6 +305,7 @@ CL.openFrame <- function( _eventID, _entities )
 {
 	local frame = {
 		ID = _eventID,
+		UseID = _eventID,		// groups multi-target / multi-hit attacks under the same ability usage in the table
 		IsOwner = true,
 		Snapshots = {},
 		TargetID = null,
@@ -327,7 +351,11 @@ CL.closeFrame <- function( _frame )
 	CL.Frames.pop();
 	// A skill use that attacked reports to the line of its (last) attack; what that line already shows is not repeated
 	if (_frame.IsOwner)
-		CL.sendEffectChanges(_frame, _frame.LastAttackID != null ? _frame.LastAttackID : _frame.ID);
+	{
+		local targetEventID = _frame.LastAttackID != null ? _frame.LastAttackID : _frame.ID;
+		CL.sendEffectChanges(_frame, targetEventID);
+		CL.Table.checkShieldChanges(_frame, targetEventID);
+	}
 	if (CL.Frames.len() != 0 && CL.Frames.top().ID == _frame.ID)
 	{
 		foreach (line in lines)
@@ -364,6 +392,36 @@ CL.callInFrame <- function( _eventID, _entities, _env, _function, _args, _onOpen
 
 // ---------------------------------------------------------------- status effects gained or lost during an event
 
+// Suppresses the "No Ammunition" warning for crossbows and handgonnes that merely need to reload
+// while the user still has bolts or powder equipped in their Ammo slot.
+CL.isIgnoredNoAmmo <- function( _skill, _entity )
+{
+	if (_skill == null || _entity == null || ::MSU.isNull(_entity))
+		return false;
+	local id = _skill.getID();
+	local name = _skill.getName();
+	if (id != "special.no_ammo_warning" && name != "No Ammunition")
+		return false;
+	try
+	{
+		local items = _entity.getItems();
+		if (items == null)
+			return false;
+		local weapon = items.getItemAtSlot(::Const.ItemSlot.Mainhand);
+		if (weapon == null)
+			return false;
+		local isCrossbow = ("Crossbow" in ::Const.Items.WeaponType) && weapon.isWeaponType(::Const.Items.WeaponType.Crossbow);
+		local isFirearm = ("Firearm" in ::Const.Items.WeaponType) && weapon.isWeaponType(::Const.Items.WeaponType.Firearm);
+		if (!isCrossbow && !isFirearm)
+			return false;
+		local ammo = items.getItemAtSlot(::Const.ItemSlot.Ammo);
+		if (ammo != null && ammo.getAmmo() > 0)
+			return true;
+	}
+	catch (e) {}
+	return false;
+}
+
 // Visible status effects of an entity (not perks, actives, items or injuries; injuries come with the damage)
 CL.getStatusEffects <- function( _entity )
 {
@@ -377,6 +435,8 @@ CL.getStatusEffects <- function( _entity )
 		foreach (s in list)
 		{
 			if (s.isGarbage() || s.isHidden() || !s.isType(::Const.SkillType.StatusEffect) || s.isType(::Const.SkillType.Injury))
+				continue;
+			if (CL.isIgnoredNoAmmo(s, _entity))
 				continue;
 			ret[s.getID()] <- s;
 		}
@@ -408,10 +468,30 @@ CL.snapshot <- function( _frame, _entity )
 	local id = _entity.getID();
 	if (id in _frame.Snapshots)
 		return;
+	local shield = null;
+	local shieldCond = 0;
+	local shieldMax = 0;
+	local shieldName = null;
+	try
+	{
+		local offhand = _entity.getItems().getItemAtSlot(::Const.ItemSlot.Offhand);
+		if (offhand != null && offhand.isItemType(::Const.Items.ItemType.Shield))
+		{
+			shield = offhand.weakref();
+			shieldCond = offhand.getCondition();
+			shieldMax = offhand.getConditionMax();
+			shieldName = offhand.getName();
+		}
+	}
+	catch (e) {}
 	_frame.Snapshots[id] <- {
 		Entity = _entity.weakref(),	// read back from the table slot as the entity, or null once it is gone
 		Effects = CL.getStatusEffects(_entity),
-		Tile = _entity.isPlacedOnMap() ? _entity.getTile() : null
+		Tile = _entity.isPlacedOnMap() ? _entity.getTile() : null,
+		Shield = shield,
+		ShieldCond = shieldCond,
+		ShieldMax = shieldMax,
+		ShieldName = shieldName
 	};
 }
 
@@ -475,9 +555,10 @@ CL.sendEffectChanges <- function( _frame, _eventID = null )
 
 		if (parts.len() == 0)
 			continue;
-		local text = id == _frame.TargetID ? "" : CL.Text.entity(entity) + ": ";
-		text += parts.reduce(@(a, b) a + " " + b);
+		local prefix = id == _frame.TargetID ? "" : CL.Text.entity(entity) + ": ";
+		local text = prefix + parts.reduce(@(a, b) a + " " + b);
 		CL.send(eventID, text, "effects");
+		CL.Table.onEffectChanges(eventID, entity, parts);
 	}
 }
 

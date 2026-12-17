@@ -114,10 +114,16 @@ var CompactLog = {
 CompactLog.createDIV = TacticalScreenTopbarEventLogModule.prototype.createDIV;
 TacticalScreenTopbarEventLogModule.prototype.createDIV = function (_parentDiv)
 {
+	// Without Reforged the closed log is one line high: make room for the tabs, the strip and a few lines
+	if (parseFloat(this.mNormalHeight) < 11)
+	{
+		this.mNormalHeight = "11.0rem";
+	}
 	CompactLog.createDIV.call(this, _parentDiv);
+	this.mEventsListContainer.css("height", this.mNormalHeight);
 	// Tag the vanilla event log scroll children before appending our tabs, table view, and tool strip
 	this.mEventsListContainer.children().addClass("cl-log-view");
-	this.mEventsListScrollContainer.addClass("cl-has-tab-bar");
+	this.mEventsListContainer.addClass("cl-log-frame");	// keeps the lines between the tabs and the tool strip
 
 	this.mCLSearch = "";
 	this.mCLActiveTab = CompactLog.loadTab();
@@ -133,6 +139,7 @@ TacticalScreenTopbarEventLogModule.prototype.createDIV = function (_parentDiv)
 	this.CL_createTableView();
 	this.CL_createToolStrip();
 	this.CL_setTab(this.mCLActiveTab, false);
+	this.mEventsListContainer.trigger('update', true);	// the scrollbar measures the frame again
 };
 
 TacticalScreenTopbarEventLogModule.prototype.CL_createTabBar = function ()
@@ -320,7 +327,6 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createToolStrip = function ()
 	// Inside the list frame, next to its scrolling content (so it does not scroll away): it sits on the bottom edge
 	// of the list and moves with it when the log is made bigger or smaller
 	this.mEventsListContainer.append(strip);
-	this.mEventsListScrollContainer.addClass("cl-has-tool-strip");
 	this.mCLToolStrip = strip;
 
 	// Search: a magnifier at the left; the box opens next to it

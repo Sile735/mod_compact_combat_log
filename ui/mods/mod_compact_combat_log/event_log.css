@@ -86,10 +86,13 @@
 	border-spacing: 0.2rem 0;
 }
 
-/* The last line stays above the strip */
-.tactical-screen .topbar-event-log-module .cl-has-tool-strip
+/* The lines scroll between the tabs and the strip, never behind them. The game sets its own padding on the element. */
+.tactical-screen .topbar-event-log-module .ui-control.list.cl-log-frame
 {
-	padding-bottom: 2.6rem;
+	padding-top: 2.75rem !important;
+	padding-bottom: 2.75rem !important;
+	-webkit-box-sizing: border-box;
+	box-sizing: border-box;
 }
 
 .tactical-screen .topbar-event-log-module .cl-tool-button
@@ -332,11 +335,6 @@
 }
 
 /* ---------------------------------------------------------------- tab bar: top of the log */
-
-.tactical-screen .topbar-event-log-module .cl-has-tab-bar
-{
-	padding-top: 2.6rem;
-}
 
 .tactical-screen .topbar-event-log-module .cl-tab-bar
 {

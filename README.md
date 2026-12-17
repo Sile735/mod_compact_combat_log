@@ -115,6 +115,10 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 
 ## Changelog
 
+**0.7.1**
+- The lines of the log scroll between the tabs and the filter buttons instead of showing through behind them.
+- Without Reforged, the closed log is tall enough again to show its newest lines.
+
 **0.7.0**
 - New **battle report**: a large window with the whole battle as a table, as text, and summed up per character (hits against expected hits, damage dealt and taken, kills). Open it with the button below the log's arrow, with N, or from the screen after a battle.
 

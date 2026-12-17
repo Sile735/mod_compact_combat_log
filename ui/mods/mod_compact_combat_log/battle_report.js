@@ -279,6 +279,7 @@ CompactLog.History = {
 	P.CL_newBattle = function (_battle)
 	{
 		H.begin(_battle);
+		CompactLog.PortraitCache = {};
 	};
 
 	P.CL_historyDamage = function (_data)

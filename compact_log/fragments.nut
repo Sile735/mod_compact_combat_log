@@ -375,7 +375,10 @@ CL.beginMoraleCheck <- function( _entity, _change, _difficulty, _type )
 		Chance = null,
 		Rolls = [],
 		RerollChance = _entity.getCurrentProperties().RerollMoraleChance,
-		Breakdown = null	// { Lines, Chance }: where the numbers come from (morale_breakdown.nut), when the setting is on
+		EntityID = _entity.getID(),
+		Values = null,			// the values this check reads, as it starts (for the breakdown)
+		WantBreakdown = false,	// true until the breakdown is worked out (CL.fillMoraleBreakdown)
+		Breakdown = null		// { Lines, Chance }: where the numbers come from (morale_breakdown.nut), when the setting is on
 	};
 	try
 	{
@@ -387,20 +390,15 @@ CL.beginMoraleCheck <- function( _entity, _change, _difficulty, _type )
 	}
 	catch (e) {}
 
-	// Worked out before the check runs (and before the rolls are listened to): see morale_breakdown.nut.
-	// Not for checks the game will skip (no morale, already fleeing, already confident, ...): nothing is shown for them.
+	// The details are worked out later, only for a check that is shown (CL.fillMoraleBreakdown). Here only the values
+	// the check reads are kept. Not for checks the game will skip (no morale, already fleeing, already confident, ...):
+	// nothing is shown for them.
 	local isValid = true;
 	try { isValid = _entity.MV_isMoraleCheckValid(_change, _type); } catch (e) {}
 	if (isValid && CL.getSetting("ShowBreakdown") && _entity.isPlacedOnMap() && (_entity.isPlayerControlled() || !_entity.isHiddenToPlayer()))
 	{
-		try
-		{
-			info.Breakdown = CL.getMoraleBreakdown(_entity, _change, _difficulty, _type, info.OldState);
-		}
-		catch (e)
-		{
-			::logWarning("Compact Combat Log: morale breakdown: " + e);
-		}
+		info.Values = CL.Breakdown.snap(_entity.getCurrentProperties(), CL.getMoraleFields(_type));
+		info.WantBreakdown = true;
 	}
 
 	if (CL.MoraleChecks.len() == 0)
@@ -432,6 +430,27 @@ CL.beginMoraleCheck <- function( _entity, _change, _difficulty, _type )
 	}
 	CL.MoraleChecks.push(info);
 	return info;
+}
+
+// The details of a check (morale_breakdown.nut). Called right before the check changes the morale state, while the
+// state is still the one the check started from; for a check that leaves it as it is, after the check.
+CL.fillMoraleBreakdown <- function( _entity, _info )
+{
+	if (!_info.WantBreakdown)
+		return;
+	_info.WantBreakdown = false;
+	local rolls = _info.Rolls.len();
+	try
+	{
+		_info.Breakdown = CL.getMoraleBreakdown(_entity, _info.Change, _info.Difficulty, _info.Type, _info.OldState, _info.Values, _info.Bravery);
+	}
+	catch (e)
+	{
+		::logWarning("Compact Combat Log: morale breakdown: " + e);
+	}
+	// The rebuild may roll dice of its own: they are not this check's
+	if (_info.Rolls.len() > rolls)
+		_info.Rolls.resize(rolls);
 }
 
 CL.endMoraleCheck <- function()
@@ -492,6 +511,7 @@ CL.sendMorale <- function( _entity, _info, _result, _lines, _eventID )
 	}
 
 	// Details
+	CL.fillMoraleBreakdown(_entity, _info);
 	local chance = ::Math.round(_info.Chance);
 	local lines = [];
 	lines.push({ Icon = "ui/icons/special.png", Text = "Check: " + (_info.Change < 0 ? "lose morale" : _info.Change > 0 ? "gain morale" : "resist") + " (" + T.keyOf(::Const.MoraleCheckType, _info.Type) + ")" });

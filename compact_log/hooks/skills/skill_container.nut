@@ -1,15 +1,16 @@
 // Opens the recordings of the attack breakdown (see breakdown.nut). These wrap MSU's versions of the same functions
 // (MSU replaces buildPropertiesForUse/ForDefense and wraps update), so the skills run exactly as without this mod.
+// These run very often (the AI builds properties thousands of times per turn): outside a recording each one is a
+// single check.
 ::CompactLog.HooksMod.hook("scripts/skills/skill_container", function(q) {
 	// Only the rebuild asked for by Breakdown.recordUpdate is recorded, not the many other updates of a battle
 	q.update = @(__original) { function update()
 	{
 		local B = ::CompactLog.Breakdown;
+		if (B.WantUpdate == null)
+			return __original();
 		local actor = this.m.Actor;
-		// Any rebuild makes the actor's kept morale recording out of date (morale_breakdown.nut)
-		if (actor != null && !::MSU.isNull(actor) && (actor.getID() in B.MoraleUpdates))
-			delete B.MoraleUpdates[actor.getID()];
-		if (B.WantUpdate == null || B.Recording != null || actor == null || ::MSU.isNull(actor) || actor.getID() != B.WantUpdate)
+		if (B.Recording != null || actor == null || ::MSU.isNull(actor) || actor.getID() != B.WantUpdate)
 			return __original();
 
 		B.WantUpdate = null;	// one recording per request, even if a skill triggers another update inside
@@ -17,7 +18,7 @@
 		local recording = B.begin(actor, "update", B.snap(actor.getBaseProperties(), fields), fields);
 		try
 		{
-			__original();
+			B.runWrapped(this, B.PhaseFunctions.update, __original, [this]);
 		}
 		catch (e)
 		{
@@ -36,6 +37,8 @@
 	// The attacker's properties for one attack: recorded while an attack of the compact log is being made
 	q.buildPropertiesForUse = @(__original) { function buildPropertiesForUse( _caller, _targetEntity )
 	{
+		if (::CompactLog.Frames.len() == 0)
+			return __original(_caller, _targetEntity);
 		local data = ::CompactLog.Breakdown.getAttackData();
 		if (data == null)
 			return __original(_caller, _targetEntity);
@@ -45,6 +48,8 @@
 	// The target's properties against one attack
 	q.buildPropertiesForDefense = @(__original) { function buildPropertiesForDefense( _attacker, _skill )
 	{
+		if (::CompactLog.Frames.len() == 0)
+			return __original(_attacker, _skill);
 		local data = ::CompactLog.Breakdown.getAttackData();
 		if (data == null)
 			return __original(_attacker, _skill);

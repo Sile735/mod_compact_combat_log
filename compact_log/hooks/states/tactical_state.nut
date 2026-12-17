@@ -26,7 +26,6 @@
 	q.onInit = @(__original) { function onInit()
 	{
 		::CompactLog.IsSearchFocused = false;
-		::CompactLog.Breakdown.MoraleUpdates = {};	// kept morale recordings (morale_breakdown.nut) are per battle
 		::CompactLog.MoraleSummaries = {};
 		::CompactLog.MoraleSummariesOrder = [];
 		::CompactLog.Table.reset();

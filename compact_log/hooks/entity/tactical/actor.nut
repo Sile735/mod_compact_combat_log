@@ -110,6 +110,20 @@
 });
 
 ::CompactLog.HooksMod.hookTree("scripts/entity/tactical/actor", function(q) {
+	// A morale check that is about to change the morale state: its details are worked out now, while the state is
+	// still the one the check started from (CL.fillMoraleBreakdown). The player overrides this function.
+	q.setMoraleState = @(__original) { function setMoraleState( _m )
+	{
+		local CL = ::CompactLog;
+		if (CL.MoraleChecks.len() != 0)
+		{
+			local info = CL.MoraleChecks.top();
+			if (info.WantBreakdown && info.EntityID == this.getID())
+				CL.fillMoraleBreakdown(this, info);
+		}
+		return __original(_m);
+	}}.setMoraleState;
+
 	q.onOtherActorDeath = @(__original) { function onOtherActorDeath( _killer, _victim, _skill )
 	{
 		::CompactLog.pushMoraleCause({ Kind = "death", EntityID = this.getID(), Killer = _killer, Victim = _victim });

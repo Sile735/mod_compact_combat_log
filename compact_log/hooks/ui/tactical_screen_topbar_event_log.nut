@@ -38,4 +38,10 @@
 	{
 		::CompactLog.IsSearchFocused = _value == true;
 	}
+
+	// The Abilities table is drawn only when opened (event_log.js): with the pictures the characters have by then
+	q.CL_getPortraits <- function( ... )
+	{
+		return ::CompactLog.Report.getPortraits();
+	}
 });

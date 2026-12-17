@@ -3,8 +3,10 @@
 //
 // Why it has to be recorded: every skill changes the character properties in place (`RangedSkill += 10`), so the
 // finished properties only hold the total. To know who added what, each skill's change is measured while it runs:
-// - hooks/skills/skill_breakdown.nut wraps onUpdate, onAfterUpdate, onAnySkillUsed and onBeingAttacked of every skill.
-//   While a recording is open for that skill's actor, the watched fields are compared before and after the call.
+// - While a recording runs, each skill of that character gets a wrapper for the one function being recorded
+//   (hooks/skills/skill_breakdown.nut), put on the skill object itself and taken off right after. The watched fields
+//   are compared before and after each call. Outside a recording the skills run exactly as without this mod: the AI
+//   builds properties thousands of times per turn, so nothing of this mod may sit in their way.
 //   Only changes to the properties object being built count (see keepStepsOn): skills that run other skills on a
 //   scratch copy (Nimble, Poise, previews) would otherwise list those skills again.
 // - hooks/skills/skill_container.nut opens the recordings:
@@ -12,7 +14,7 @@
 //     The attack hook forces one such rebuild for the attacker and the target right before the attack.
 //   - "use": buildPropertiesForUse, the attacker's properties for this one attack (onAnySkillUsed: Aimed Shot +10).
 //   - "defense": buildPropertiesForDefense, the target's properties against this attack (onBeingAttacked).
-// Outside an attack of the compact log nothing is recorded; the wrappers then cost a single check.
+// Outside an attack of the compact log nothing is recorded.
 //
 // Whatever the recordings cannot name (a change made outside any skill, e.g. by another mod editing the properties
 // directly) shows up as one "other" line, so the listed parts always add up to the number the game used.
@@ -33,14 +35,13 @@ local B = {
 		"Bravery", "BraveryMult", "MoraleEffectMult"
 	],
 
-	Recording = null,	// the open recording: { ActorID, Phase, Start, Steps, Depth, Ran, Props }
+	Recording = null,	// the open recording: see B.begin
 	WantUpdate = null,	// entity ID whose next skill_container.update is to be recorded
 	WantFields = null,	// the fields that recording measures (null: all of Fields)
 	LastUpdate = null,	// result of that recording, picked up by recordUpdate
 	MaxBuilds = 8		// recordings of property builds kept per attack (an attack builds them once or twice)
 };
 CL.Breakdown <- B;
-B.MoraleUpdates <- {};	// entity ID -> { check type -> recording }: kept until the entity's properties are rebuilt
 
 // ---------------------------------------------------------------- recording
 
@@ -72,9 +73,11 @@ B.isMult <- function( _field )
 }
 
 // The value of a watched field in a properties object, or null when it has none: "Bravery" is the field itself,
-// "MoraleCheckBravery#1" is entry 1 of that array
+// "MoraleCheckBravery#1" is entry 1 of that array. A snapshot made by B.snap has the entries under their own names.
 B.get <- function( _properties, _field )
 {
+	if (_field in _properties)
+		return _properties[_field];
 	local parts = fieldParts(_field);
 	if (parts == null)
 		return _field in _properties ? _properties[_field] : null;
@@ -98,6 +101,54 @@ B.snap <- function( _properties, _fields = null )
 	return ret;
 }
 
+// The fastest way to compare the watched fields: a function written for exactly these fields, e.g.
+//   Snap = function( p ) { return [p.MeleeSkill, p.MeleeSkillMult, p.MoraleCheckBravery[1]]; }
+//   Same = function( p, a ) { return p.MeleeSkill == a[0] && p.MeleeSkillMult == a[1] && p.MoraleCheckBravery[1] == a[2]; }
+// A recording compares the fields before and after every skill function, so this runs thousands of times per attack.
+// Made once per list of fields, from the first properties object it is used on (fields it lacks are left out, as
+// B.snap leaves them out).
+B.Compiled <- {};	// list of fields -> { Names, Mults, Snap, Same }
+
+B.compile <- function( _fields, _properties )
+{
+	if (_fields in B.Compiled)
+		return B.Compiled[_fields];
+	local names = [], mults = [], exprs = [];
+	foreach (field in _fields)
+	{
+		local parts = fieldParts(field);
+		local expr = null;
+		if (parts == null)
+		{
+			if (field in _properties && _properties[field] != null)
+				expr = "p." + field;
+		}
+		else if (parts[0] in _properties && typeof _properties[parts[0]] == "array" && parts[1] < _properties[parts[0]].len())
+		{
+			expr = "p." + parts[0] + "[" + parts[1] + "]";
+		}
+		if (expr == null)
+			continue;
+		names.push(field);
+		mults.push(B.isMult(field));
+		exprs.push(expr);
+	}
+	local snap = "", same = "";
+	foreach (i, expr in exprs)
+	{
+		snap += (i == 0 ? "" : ", ") + expr;
+		same += (i == 0 ? "" : " && ") + expr + " == a[" + i + "]";
+	}
+	local ret = {
+		Names = names,
+		Mults = mults,
+		Snap = ::compilestring("return function( p ) { return [" + snap + "]; }")(),
+		Same = ::compilestring("return function( p, a ) { return " + (same == "" ? "true" : same) + "; }")()
+	};
+	B.Compiled[_fields] <- ret;
+	return ret;
+}
+
 // Modular Vanilla's morale callbacks (functions that change the Resolve of a morale check) in a properties object
 B.getCallbacks <- function( _properties )
 {
@@ -115,22 +166,12 @@ B.begin <- function( _actor, _phase, _start, _fields = null )
 		Steps = [],			// [{ ID, Name, Changes = { field = difference or ratio }, Target = the properties object changed }]
 		Depth = 0,			// > 0 while a recorded skill function runs (a base class version it calls is not counted again)
 		Ran = false,		// true once any skill function ran for it (an update can be skipped by the game)
-		Props = null		// for "use" and "defense": the properties object that was built
+		Props = null,		// for "use" and "defense": the properties object that was built
+		Compiled = null,	// B.compile of the fields, made by the first skill function that runs
+		Last = null,		// the fields of LastProps after the last skill function: the next one starts from them
+		LastProps = null
 	};
 	return B.Recording;
-}
-
-// True when _skill belongs to the actor that is being recorded and is not already inside a recorded call
-B.isRecorded <- function( _skill )
-{
-	local r = B.Recording;
-	if (r == null || r.Depth != 0)
-		return false;
-	local container = _skill.m.Container;
-	if (container == null || ::MSU.isNull(container))
-		return false;
-	local actor = container.getActor();
-	return actor != null && !::MSU.isNull(actor) && actor.getID() == r.ActorID;
 }
 
 // The name a change is listed under. Equipment applies its stats through a hidden "Generic Item" skill
@@ -145,12 +186,16 @@ B.getSourceName <- function( _skill )
 }
 
 // Runs one skill function (_call, with the skill as `this`) and records what it changed in _properties.
-// Only called when isRecorded(_skill) is true.
+// Called by the wrappers of hooks/skills/skill_breakdown.nut.
 B.record <- function( _skill, _properties, _call, _args )
 {
 	local r = B.Recording;
 	r.Ran = true;
-	local before = B.snap(_properties, r.Fields);
+	if (r.Compiled == null)
+		r.Compiled = B.compile(r.Fields != null ? r.Fields : B.Fields, _properties);
+	local c = r.Compiled;
+	// Usually the same object as the skill before, unchanged since: its fields are known already
+	local before = r.LastProps == _properties && c.Same(_properties, r.Last) ? r.Last : c.Snap(_properties);
 	local callbacksBefore = B.getCallbacks(_properties).len();
 	r.Depth++;
 	local result;
@@ -169,23 +214,30 @@ B.record <- function( _skill, _properties, _call, _args )
 
 	local changes = {};
 	local changed = false;
-	foreach (field, old in before)
+	local after = before;
+	if (!c.Same(_properties, before))
 	{
-		local now = B.get(_properties, field);
-		if (now == old)
-			continue;
-		if (B.isMult(field))
+		after = c.Snap(_properties);
+		foreach (i, old in before)
 		{
-			if (old == 0)
-				continue;	// a ratio from 0 has no meaning; it ends up in the "other" line instead
-			changes[field] <- now.tofloat() / old;
+			local now = after[i];
+			if (now == old)
+				continue;
+			if (c.Mults[i])
+			{
+				if (old == 0)
+					continue;	// a ratio from 0 has no meaning; it ends up in the "other" line instead
+				changes[c.Names[i]] <- now.tofloat() / old;
+			}
+			else
+			{
+				changes[c.Names[i]] <- now - old;
+			}
+			changed = true;
 		}
-		else
-		{
-			changes[field] <- now - old;
-		}
-		changed = true;
 	}
+	r.Last = after;
+	r.LastProps = _properties;
 	// Morale callbacks the skill added: kept, so the morale breakdown can name them
 	local callbacks = B.getCallbacks(_properties);
 	local added = callbacks.len() > callbacksBefore ? callbacks.slice(callbacksBefore) : null;
@@ -272,7 +324,7 @@ B.recordBuild <- function( _data, _actor, _phase, _container, _call, _args, _fie
 	local result;
 	try
 	{
-		result = _call.acall(args);
+		result = B.runWrapped(_container, B.PhaseFunctions[_phase], _call, args);
 	}
 	catch (e)
 	{

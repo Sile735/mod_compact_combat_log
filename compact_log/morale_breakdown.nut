@@ -14,8 +14,11 @@
 // remembered while it runs (CL.MoraleCauses, see hooks/entity/tactical/actor.nut and the skill hooks), so its parts
 // can be named; whatever a cause does not account for shows as "other", so the parts always add up.
 //
-// Everything is worked out when the check starts, before it runs: Reforged changes the check values in place while
-// it runs and rebuilds the properties afterwards.
+// Only checks that are shown get these details, so they are worked out once the result is known: right before the
+// morale state changes (hooks/entity/tactical/actor.nut, setMoraleState), or after the check when the state stays.
+// A death makes everyone on the field check morale, and most of those checks are passed and not shown.
+// The values the check read are taken when it starts (CL.beginMoraleCheck): Reforged changes them in place while the
+// check runs and rebuilds the properties afterwards.
 
 local CL = ::CompactLog;
 local B = CL.Breakdown;
@@ -47,24 +50,7 @@ local function moraleFields( _type )
 	return MoraleFieldsOfType[_type];
 }
 
-// The recording of the entity's last rebuild, for a check of type _type. A death makes every character on the field
-// check morale, and a flight makes all its allies check again: the rebuild is recorded once per character and kept
-// until anything rebuilds its properties (hooks/skills/skill_container.nut), since until then it would come out the same.
-local function getMoraleUpdate( _entity, _type )
-{
-	local B = ::CompactLog.Breakdown;
-	local id = _entity.getID();
-	if ((id in B.MoraleUpdates) && (_type in B.MoraleUpdates[id]))
-		return B.MoraleUpdates[id][_type];
-	local update = B.recordUpdate(_entity, moraleFields(_type));
-	if (update != null)
-	{
-		if (!(id in B.MoraleUpdates))
-			B.MoraleUpdates[id] <- {};
-		B.MoraleUpdates[id][_type] <- update;
-	}
-	return update;
-}
+CL.getMoraleFields <- moraleFields;
 
 local function absf( _x )
 {
@@ -228,20 +214,21 @@ local function getMultLines( _data, _entity, _properties, _field )
 	return ret;
 }
 
-// Works out the check before it runs. Returns { Lines, Chance } (Chance: what these numbers give, to compare with the
-// game's), or null when there is nothing to show.
-CL.getMoraleBreakdown <- function( _entity, _change, _difficulty, _type, _oldState )
+// Works out the details of a check. _values: the values the check read when it started (B.snap of the morale fields
+// of its type); _resolve: the character's Resolve then. Returns { Lines, Chance } (Chance: what these numbers give,
+// to compare with the game's), or null when there is nothing to show.
+CL.getMoraleBreakdown <- function( _entity, _change, _difficulty, _type, _oldState, _values, _resolve )
 {
 	local data = { Updates = {}, Builds = [] };
-	local update = getMoraleUpdate(_entity, _type);
+	local update = B.recordUpdate(_entity, moraleFields(_type));
 	if (update != null)
 		data.Updates[_entity.getID()] <- update;
-	local p = _entity.getCurrentProperties();
+	local p = _values;
 	local t = _type;
 	local ret = [];
 
 	// Resolve
-	local resolve = _entity.getBravery();
+	local resolve = _resolve;
 	ret.push({ Icon = "ui/icons/bravery.png", Text = "[b]Resolve " + B.num(resolve) + "[/b]" });
 	local lines = B.getStatLines(data, _entity, p, "Bravery");
 	if (lines != null)
@@ -277,7 +264,7 @@ CL.getMoraleBreakdown <- function( _entity, _change, _difficulty, _type, _oldSta
 			}
 		}
 	}
-	foreach (cb in B.getCallbacks(p))
+	foreach (cb in B.getCallbacks(_entity.getCurrentProperties()))
 	{
 		local r = null;
 		try { r = cb(_change, t); } catch (e) {}

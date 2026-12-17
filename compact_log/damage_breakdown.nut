@@ -88,7 +88,7 @@ B.recordHit <- function( _data, _actor, _hitInfo, _container, _call, _args )
 	local ret;
 	try
 	{
-		ret = _call.acall(args);
+		ret = B.runWrapped(_container, B.PhaseFunctions.hit, _call, args);
 	}
 	catch (e)
 	{

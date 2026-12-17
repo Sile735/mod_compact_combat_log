@@ -6,6 +6,62 @@
 
 local CL = ::CompactLog;
 
+// The links are written here the way MSU's parseString writes them (Nested Tooltips' tooltips_mod_addon.nut), without
+// its regular expression and its byte by byte format(): a line of an attack has a dozen links, and they add up.
+// The tags, mod ID and tooltip ID are written as three digits per byte; the JS side reads them back.
+local ByteCodes = [];
+for (local i = 0; i < 256; i++)
+	ByteCodes.push(format("%03d", i));
+
+local function encode( _string )
+{
+	local ret = "";
+	foreach (b in _string)
+		ret += ByteCodes[b < 0 ? b + 256 : b];
+	return ret;
+}
+
+local TooltipTag = encode("tooltip");
+local ImageTag = encode("imgtooltip");
+local ModOfKey = {};		// "Event" -> the mod whose tooltip it is (this mod's, or MSU's for Entity and Skill)
+local EncodedIDs = {};		// tooltip ID -> its encoded "<mod>.<id>"; record IDs are new each time, so it is emptied now and then
+
+local function getEncodedID( _tooltipID )
+{
+	if (_tooltipID in EncodedIDs)
+		return EncodedIDs[_tooltipID];
+	local key = split(_tooltipID, "+")[0];
+	if (!(key in ModOfKey))
+	{
+		local myModID = CL.Mod.Tooltips.getMod().getID();
+		local system = ::MSU.System.Tooltips;
+		ModOfKey[key] <- !system.hasKey(myModID, _tooltipID) && system.hasKey(::MSU.ID, _tooltipID) ? ::MSU.ID : myModID;
+	}
+	if (EncodedIDs.len() > 2000)
+		EncodedIDs.clear();
+	local ret = encode(ModOfKey[key] + "." + _tooltipID);
+	EncodedIDs[_tooltipID] <- ret;
+	return ret;
+}
+
+// "[text|tooltipID]" as MSU's parseString would turn it into a link. Text with a "$" goes through MSU itself: there
+// it may name a field of the tooltip's object.
+local function makeLink( _text, _tooltipID )
+{
+	if (_text.find("$") != null || _text == "" || _tooltipID == "")
+		return CL.Mod.Tooltips.parseString("[" + _text + "|" + _tooltipID + "]");
+	local tag = TooltipTag;
+	if (_text.find("Img/") == 0)
+	{
+		_text = _text.slice(4);
+		tag = ImageTag;
+	}
+	return "[" + tag + "=" + getEncodedID(_tooltipID) + "]" + _text + "[/" + tag + "]";
+}
+
+// The key of each skill script for MSU's nested tooltips (see skillKey), worked out once per script
+local SkillKeys = {};
+
 CL.Text <- {
 	// The log has a parchment background, so these are darker than the usual tooltip colors
 	Positive = "#135213",
@@ -47,12 +103,16 @@ CL.Text <- {
 	{
 		if (!this.isSafe(_text))
 			return _text;
-		return CL.Mod.Tooltips.parseString("[" + _text + "|" + _tooltipID + "]");
+		if (!this.isSafe(_tooltipID))
+			return CL.Mod.Tooltips.parseString("[" + _text + "|" + _tooltipID + "]");
+		return makeLink(_text, _tooltipID);
 	}
 
 	function iconLink( _path, _tooltipID )
 	{
-		return CL.Mod.Tooltips.parseString("[Img/gfx/" + _path + "|" + _tooltipID + "]");
+		if (!this.isSafe(_path) || !this.isSafe(_tooltipID))
+			return CL.Mod.Tooltips.parseString("[Img/gfx/" + _path + "|" + _tooltipID + "]");
+		return makeLink("Img/gfx/" + _path, _tooltipID);
 	}
 
 	function recordLink( _text, _recordID )
@@ -80,6 +140,16 @@ CL.Text <- {
 	// The key that MSU's nested tooltips know a skill script by: the shortest unique end of its path,
 	// e.g. "staggered_effect" or "effects/staggered_effect". Null if the skill is not registered.
 	function skillKey( _skill )
+	{
+		local hash = _skill.ClassNameHash;
+		if (hash in SkillKeys)
+			return SkillKeys[hash];
+		local ret = this.findSkillKey(_skill);
+		SkillKeys[hash] <- ret;
+		return ret;
+	}
+
+	function findSkillKey( _skill )
 	{
 		local path = ::IO.scriptFilenameByHash(_skill.ClassNameHash);
 		if (path == null)

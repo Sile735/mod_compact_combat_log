@@ -119,6 +119,29 @@ var CompactLog = {
 		}).html;
 	},
 
+	// The engine draws a character's picture anew for each new path, and the path changes every time the character
+	// does (actor.setDirty: hit, moved, an effect gained). A picture per row would mean a new drawing for nearly every
+	// row, and an old path fails to load once the character changed. So every picture of a character in this battle
+	// reuses the first one that loaded: the browser has it already.
+	PortraitCache: {},		// entity ID -> { path, img }
+	FreshPortraits: null,	// entity ID -> the current path, sent by the game when the Abilities table is opened
+
+	getPortraitPath: function (_entity)
+	{
+		var path = _entity.PortraitPath;
+		if (!path || path.indexOf("tacticalentity") === -1 || _entity.ID === undefined)
+		{
+			return path;
+		}
+		var cached = this.PortraitCache[_entity.ID];
+		if (cached)
+		{
+			return cached.path;
+		}
+		var fresh = this.FreshPortraits !== null ? this.FreshPortraits[_entity.ID] : undefined;
+		return fresh || path;
+	},
+
 	resolvePortraitSrc: function (_path)
 	{
 		if (!_path)
@@ -149,6 +172,7 @@ TacticalScreenTopbarEventLogModule.prototype.createDIV = function (_parentDiv)
 	}
 	CompactLog.createDIV.call(this, _parentDiv);
 	this.mEventsListContainer.css("height", this.mNormalHeight);
+	this.CL_deferLogScroll();
 	// Tag the vanilla event log scroll children before appending our tabs, table view, and tool strip
 	this.mEventsListContainer.children().addClass("cl-log-view");
 	this.mEventsListContainer.addClass("cl-log-frame");	// keeps the lines between the tabs and the tool strip
@@ -162,6 +186,8 @@ TacticalScreenTopbarEventLogModule.prototype.createDIV = function (_parentDiv)
 	this.mCLScrollTimer = null;
 	this.mCLTableFollow = true;	// stay at the newest row, until the player scrolls up
 	this.mCLTableLastTop = 0;
+	this.mCLTablePending = [];	// what the Abilities table was sent while it was not shown (CL_deferTable)
+	this.mCLTableReplaying = false;
 
 	this.CL_createTabBar();
 	this.CL_createTableView();
@@ -277,6 +303,10 @@ TacticalScreenTopbarEventLogModule.prototype.CL_setTab = function (_tab, _save)
 	}
 	if (isTable)
 	{
+		this.CL_showPendingTable();
+	}
+	if (isTable)
+	{
 		if (_save)
 		{
 			this.CL_updateTableScroll(true);
@@ -286,6 +316,37 @@ TacticalScreenTopbarEventLogModule.prototype.CL_setTab = function (_tab, _save)
 	{
 		this.CL_scrollLogToBottom();
 	}
+};
+
+// Scrolling the log to its end makes the browser lay the whole window out again (vanilla list.js reads offsetTop),
+// and the log scrolled after every line: an attack with its morale checks is a dozen lines, and the game froze for
+// a moment on each. Now all the lines that come together are scrolled to once, right after.
+TacticalScreenTopbarEventLogModule.prototype.CL_deferLogScroll = function ()
+{
+	var self = this;
+	var list = this.mEventsListContainer;
+	var scrollNow = list.scrollListToBottom;
+	this.mCLLogScrollTimer = null;
+	list.scrollListToBottom = function ()
+	{
+		if (self.mCLLogScrollTimer === null)
+		{
+			self.mCLLogScrollTimer = setTimeout(function ()
+			{
+				self.mCLLogScrollTimer = null;
+				if (self.mEventsListContainer !== list || !self.mEventsListScrollContainer || self.mEventsListScrollContainer.children().length === 0)
+				{
+					return;
+				}
+				try
+				{
+					scrollNow.call(list);
+				}
+				catch (e) {}
+			}, 15);
+		}
+		return this;
+	};
 };
 
 // Vanilla ui/controls/list.js scrollListToBottom() crashes on an empty list (element[0].offsetTop)
@@ -337,9 +398,109 @@ TacticalScreenTopbarEventLogModule.prototype.CL_updateTableScroll = function (_s
 	}, 50);
 };
 
+// ---------------------------------------------------------------- the Abilities table, built only while it is shown
+
+// Each row of the table has pictures, and a picture costs the engine a drawing. While the Log tab is shown, what the
+// table is sent waits here, and only the rows it would still keep (MaxTableGroups) are drawn once it is opened.
+TacticalScreenTopbarEventLogModule.prototype.CL_isTableShown = function ()
+{
+	return this.mCLActiveTab === "table" || this.mCLTableReplaying;
+};
+
+TacticalScreenTopbarEventLogModule.prototype.CL_deferTable = function (_function, _data)
+{
+	this.mCLTablePending.push([_function, _data]);
+	if (this.mCLTablePending.length > CompactLog.MaxTableGroups * 20)
+	{
+		this.CL_trimPendingTable();
+	}
+};
+
+// Keeps what belongs to the newest MaxTableGroups skill uses: the table would drop the others anyway
+TacticalScreenTopbarEventLogModule.prototype.CL_trimPendingTable = function ()
+{
+	var pending = this.mCLTablePending;
+	var useOf = {}, uses = [];
+	pending.forEach(function (_entry)
+	{
+		if (_entry[0] === "add" && _entry[1] && _entry[1].EventID)
+		{
+			var useID = _entry[1].UseID || _entry[1].EventID;
+			useOf[_entry[1].EventID] = useID;
+			if (uses.indexOf(useID) === -1)
+			{
+				uses.push(useID);
+			}
+		}
+	});
+	var kept = {};
+	uses.slice(-CompactLog.MaxTableGroups).forEach(function (_id) { kept[_id] = true; });
+	this.mCLTablePending = pending.filter(function (_entry)
+	{
+		var useID = _entry[1] ? useOf[_entry[1].EventID] : undefined;
+		// An update of a row that was drawn before the table was closed stays: that row may still be there
+		return useID === undefined ? _entry[0] === "update" : kept[useID] === true;
+	});
+};
+
+// Draws what waited, with the pictures the characters have now (the paths sent with the rows are out of date)
+TacticalScreenTopbarEventLogModule.prototype.CL_showPendingTable = function ()
+{
+	if (this.mCLTablePending.length === 0 || this.mCLTableReplaying)
+	{
+		return;
+	}
+	var self = this;
+	var draw = function (_portraits)
+	{
+		if (self.mCLTable === null || self.mCLTable === undefined || self.mCLActiveTab !== "table")
+		{
+			return;
+		}
+		self.CL_trimPendingTable();
+		var pending = self.mCLTablePending;
+		self.mCLTablePending = [];
+		self.mCLTableReplaying = true;
+		CompactLog.FreshPortraits = _portraits || null;
+		try
+		{
+			pending.forEach(function (_entry)
+			{
+				// Not through the battle report's wrappers (battle_report.js): it saw these rows when they came
+				if (_entry[0] === "add")
+				{
+					self.CL_tableAddRowDirect(_entry[1]);
+				}
+				else
+				{
+					self.CL_tableUpdateRowDirect(_entry[1]);
+				}
+			});
+		}
+		finally
+		{
+			self.mCLTableReplaying = false;
+			CompactLog.FreshPortraits = null;
+		}
+		self.CL_updateTableScroll(true);
+	};
+	if (this.mSQHandle !== null && this.mSQHandle !== undefined)
+	{
+		SQ.call(this.mSQHandle, "CL_getPortraits", null, draw);
+	}
+	else
+	{
+		draw(null);
+	}
+};
+
 // After new content: to the end, unless the player scrolled up to read older rows
 TacticalScreenTopbarEventLogModule.prototype.CL_followTable = function ()
 {
+	if (this.mCLTableReplaying)
+	{
+		return;	// once, when all of it is drawn (CL_showPendingTable)
+	}
 	if (this.mCLTableFollow)
 	{
 		this.CL_updateTableScroll(true);
@@ -721,6 +882,11 @@ TacticalScreenTopbarEventLogModule.prototype.destroyDIV = function ()
 		clearTimeout(this.mCLScrollTimer);
 		this.mCLScrollTimer = null;
 	}
+	if (this.mCLLogScrollTimer !== null && this.mCLLogScrollTimer !== undefined)
+	{
+		clearTimeout(this.mCLLogScrollTimer);
+		this.mCLLogScrollTimer = null;
+	}
 	if (this.mCLTabBar)
 	{
 		this.mCLTabBar.find(".cl-tab-button").unbindTooltip();
@@ -963,7 +1129,8 @@ TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode = function (_e
 		return $('<span class="cl-muted">\u2014</span>');
 	}
 	var sideClass = _entity.Side ? (" cl-portrait-" + _entity.Side) : "";
-	var portraitSrc = CompactLog.resolvePortraitSrc(_entity.PortraitPath);
+	var portraitPath = CompactLog.getPortraitPath(_entity);
+	var portraitSrc = CompactLog.resolvePortraitSrc(portraitPath);
 	var content;
 	if (portraitSrc)
 	{
@@ -980,8 +1147,25 @@ TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode = function (_e
 			});
 		}
 		var fallbackName = _entity.PlainName || "?";
+		var isProcedural = portraitPath && portraitPath.indexOf("tacticalentity") !== -1 && _entity.ID !== undefined;
+		img.on("load", function ()
+		{
+			if (isProcedural && !CompactLog.PortraitCache[_entity.ID])
+			{
+				CompactLog.PortraitCache[_entity.ID] = { path: portraitPath, img: img[0] };
+			}
+		});
 		img.on("error", function ()
 		{
+			// The kept picture is gone after all: once more with the one this row was sent with
+			var cached = isProcedural ? CompactLog.PortraitCache[_entity.ID] : undefined;
+			if (cached && cached.path === portraitPath && _entity.PortraitPath !== portraitPath)
+			{
+				delete CompactLog.PortraitCache[_entity.ID];
+				portraitPath = _entity.PortraitPath;
+				img.attr("src", CompactLog.resolvePortraitSrc(portraitPath));
+				return;
+			}
 			frame.empty().addClass("is-fallback").text(fallbackName.substring(0, 3));
 		});
 		frame.append(img);
@@ -1061,6 +1245,11 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRow = function (_data)
 {
 	if (!this.mCLTable || !_data || !_data.EventID)
 	{
+		return;
+	}
+	if (!this.CL_isTableShown())
+	{
+		this.CL_deferTable("add", _data);
 		return;
 	}
 	if (this.mCLTableRows === undefined)
@@ -1230,6 +1419,11 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 	{
 		return;
 	}
+	if (!this.CL_isTableShown())
+	{
+		this.CL_deferTable("update", _data);
+		return;
+	}
 	var info = this.mCLTableRows[_data.EventID];
 	if (info === undefined || info.row.parent().length === 0)
 	{
@@ -1363,6 +1557,9 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 	this.CL_followTable();
 };
 
+TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRowDirect = TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRow;
+TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRowDirect = TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow;
+
 CompactLog.clear = TacticalScreenTopbarEventLogModule.prototype.clear;
 TacticalScreenTopbarEventLogModule.prototype.clear = function ()
 {
@@ -1374,6 +1571,8 @@ TacticalScreenTopbarEventLogModule.prototype.clear = function ()
 	this.mCLTableGroupOrder = [];
 	this.mCLTableFollow = true;
 	this.mCLTableLastTop = 0;
+	this.mCLTablePending = [];
+	CompactLog.PortraitCache = {};	// IDs are only good for one battle
 	if (this.mCLTable)
 	{
 		this.mCLTable.children("tbody").remove();

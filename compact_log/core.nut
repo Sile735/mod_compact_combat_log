@@ -434,7 +434,8 @@ CL.isIgnoredNoAmmo <- function( _skill, _entity )
 	return false;
 }
 
-// Visible status effects of an entity (not perks, actives, items or injuries; injuries come with the damage)
+// Visible status effects of an entity (not perks, actives, items or injuries; injuries come with the damage).
+// Runs twice for everyone around each attack: the type is read first, as it rules out most skills at no cost.
 CL.getStatusEffects <- function( _entity )
 {
 	local ret = {};
@@ -442,11 +443,13 @@ CL.getStatusEffects <- function( _entity )
 	local lists = [container.m.Skills];
 	if ("SkillsToAdd" in container.m)
 		lists.push(container.m.SkillsToAdd);
+	local status = ::Const.SkillType.StatusEffect, injury = ::Const.SkillType.Injury;
 	foreach (list in lists)
 	{
 		foreach (s in list)
 		{
-			if (s.isGarbage() || s.isHidden() || !s.isType(::Const.SkillType.StatusEffect) || s.isType(::Const.SkillType.Injury))
+			local type = s.m.Type;
+			if ((type & status) == 0 || (type & injury) != 0 || s.isGarbage() || s.isHidden())
 				continue;
 			if (CL.isIgnoredNoAmmo(s, _entity))
 				continue;

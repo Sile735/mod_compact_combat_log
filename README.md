@@ -121,6 +121,9 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 
 ## Changelog
 
+**0.7.3**
+- Battle report: the experience gained shows as a bar between the levels, with what your men had before, what they gained, and a red line where a new level was reached.
+
 **0.7.2**
 - Battle report: the dead show a skull instead of an empty portrait, everyone else keeps their current portrait, and enemies who are gone show their initials.
 - Battle report: the Summary also lists the **experience** your men gained and everyone's **injuries**.

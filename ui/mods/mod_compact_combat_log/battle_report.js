@@ -205,7 +205,7 @@ CompactLog.History = {
 			var p = people[_entity.ID];
 			if (p === undefined)
 			{
-				p = people[_entity.ID] = { entity: _entity, side: _entity.Side, attacks: 0, rolled: 0, hits: 0, expected: 0, dealtHP: 0, dealtArmor: 0, takenHP: 0, takenArmor: 0, kills: 0, xp: null, injuries: [], isDead: false, isStruckDown: false };
+				p = people[_entity.ID] = { entity: _entity, side: _entity.Side, attacks: 0, rolled: 0, hits: 0, expected: 0, dealtHP: 0, dealtArmor: 0, takenHP: 0, takenArmor: 0, kills: 0, xp: null, xpBar: null, injuries: [], isDead: false, isStruckDown: false };
 				order.push(p);
 			}
 			return p;
@@ -261,6 +261,7 @@ CompactLog.History = {
 			if (p)
 			{
 				p.xp = _member.XP;
+				p.xpBar = _member.XPBar || null;
 				p.injuries = p.injuries.concat(_member.Injuries || []);
 			}
 		});
@@ -581,7 +582,7 @@ CompactLogReport.Columns = {
 		{ cls: "cl-r-number", label: "HP taken", key: "takenHP", tooltip: "taken" },
 		{ cls: "cl-r-number", label: "Armor taken", key: "takenArmor", tooltip: "taken" },
 		{ cls: "cl-r-count", label: "Kills", key: "kills" },
-		{ cls: "cl-r-count", label: "XP", key: "xp", tooltip: "xp" },
+		{ cls: "cl-r-xp", label: "XP", key: "xp", tooltip: "xp" },
 		{ cls: "cl-r-injuries", label: "Injuries", key: "injuryCount", tooltip: "injuries" }
 	]
 };
@@ -1255,6 +1256,30 @@ CompactLogReport.prototype.drawSummary = function ()
 	return isAny;
 };
 
+// The experience gained, on a bar from the level someone had to the next one
+CompactLogReport.prototype.createXPCell = function (_person)
+{
+	var cell = $('<td class="cl-r-xp"></td>');
+	var bar = _person.xpBar;
+	if (!bar || bar.End <= bar.Start)
+	{
+		return cell.text(_person.xp || "\u2014").toggleClass("cl-muted", !_person.xp);
+	}
+	var place = function (_xp) { return Math.max(0, Math.min(100, 100 * (_xp - bar.Start) / (bar.End - bar.Start))); };
+	var before = place(bar.Before), after = place(bar.After);
+	if (_person.xp > 0 && after - before < 2)
+	{
+		before = Math.min(before, 98);	// a small gain still has to be seen
+		after = before + 2;
+	}
+	var node = $('<div class="cl-report-xp"></div>');
+	node.append($('<div class="cl-xp-before"></div>').css("width", before + "%"));
+	node.append($('<div class="cl-xp-gained"></div>').css({ left: before + "%", width: (after - before) + "%" }));
+	bar.LevelUps.forEach(function (_xp) { node.append($('<div class="cl-xp-level"></div>').css("left", place(_xp) + "%")); });
+	node.append($('<div class="cl-xp-text"></div>').text(_person.xp > 0 ? "+" + _person.xp : "\u2014"));
+	return cell.append(node);
+};
+
 CompactLogReport.prototype.createSummaryRow = function (_person)
 {
 	var row = $('<tr class="is-first"></tr>');
@@ -1293,7 +1318,8 @@ CompactLogReport.prototype.createSummaryRow = function (_person)
 		add("\u2014", "cl-muted");
 		add("\u2014", "cl-muted");
 	}
-	[_person.dealtHP, _person.dealtArmor, _person.takenHP, _person.takenArmor, _person.kills, _person.xp || 0].forEach(number);
+	[_person.dealtHP, _person.dealtArmor, _person.takenHP, _person.takenArmor, _person.kills].forEach(number);
+	row.append(this.createXPCell(_person));
 	if (_person.injuries && _person.injuries.length !== 0)
 	{
 		var injuries = $('<td class="cl-r-injuries"></td>');

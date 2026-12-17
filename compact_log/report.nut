@@ -69,6 +69,34 @@ CL.Report <- {
 		return ret;
 	}
 
+	// Where someone stands between two levels, before and after what they gained. Start and End: the experience at the
+	// bar's ends, the level they had and the next one after where they are now. LevelUps: the levels reached on the way.
+	// The game raises the level only after the battle, so it is worked out from the experience.
+	function getXPBar( _bro, _gained )
+	{
+		local after = _bro.getXP(), before = ::Math.max(0, after - _gained);
+		local ret = { Start = 0, Before = before, After = after, End = null, LevelUps = [] };
+		foreach (xp in ::Const.LevelXP)
+		{
+			if (xp <= before)
+			{
+				ret.Start = xp;
+			}
+			else if (xp <= after)
+			{
+				ret.LevelUps.push(xp);
+			}
+			else
+			{
+				ret.End = xp;
+				break;
+			}
+		}
+		if (ret.End == null)
+			ret.End = after;	// the highest level there is
+		return ret;
+	}
+
 	// The experience each of your men gained in this battle, and the permanent injuries of those who were struck down
 	// (they get them instead of dying, so no hit shows them)
 	function getCompany()
@@ -85,6 +113,8 @@ CL.Report <- {
 					if (id in seen || (!isFallen && (!::MSU.isKindOf(bro, "player") || bro.isGuest() || (!_isStruckDown && !bro.isPlayerControlled()))))
 						continue;
 					local entry = { ID = id, XP = ::Math.floor(bro.getCombatStats().XPGained), Entity = null, Injuries = [] };
+					if (!isFallen)
+						entry.XPBar <- this.getXPBar(bro, entry.XP);
 					if (!isFallen && bro.isAlive())
 						entry.Entity = CL.Table.buildEntityData(bro);
 					if (_isStruckDown)
@@ -100,7 +130,7 @@ CL.Report <- {
 				}
 				catch (e) { ::logWarning("Compact Combat Log: battle report: " + e); }
 			}
-		};
+		}.bindenv(this);
 		try
 		{
 			add(::Tactical.getSurvivorRoster().getAll(), true);

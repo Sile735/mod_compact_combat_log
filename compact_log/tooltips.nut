@@ -10,7 +10,7 @@ local howTo = "\n\nLit: shown. Click to hide them, click again to show them.\nRi
 		expected = ::MSU.Class.BasicTooltip("Expected hits", "The average of all the hit chances: how often these attacks should have hit. Compare it with the hits to see who was lucky.\n\nOnly attacks that had to roll count, for both."),
 		taken = ::MSU.Class.BasicTooltip("Damage taken", "All hitpoints and armor lost, whatever the cause: attacks, bleeding, fire and so on."),
 		dealt = ::MSU.Class.BasicTooltip("Damage dealt", "Hitpoints and armor the other side lost to this character. Damage to their own side does not count."),
-		xp = ::MSU.Class.BasicTooltip("Experience", "The experience each of your men gained in this battle."),
+		xp = ::MSU.Class.BasicTooltip("Experience", "The experience each of your men gained in this battle.\n\nThe bar runs from their level to the next one: dark is what they had before, gold is what they gained. A red line inside the bar is a new level reached."),
 		injuries = ::MSU.Class.BasicTooltip("Injuries", "The injuries suffered in this battle, and the permanent ones of those who were struck down but lived.")
 	},
 	Tab = {

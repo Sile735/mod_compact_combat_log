@@ -349,8 +349,9 @@
 .cl-report col.cl-r-effects { width: 22%; }
 .cl-report col.cl-r-name { width: auto; }
 .cl-report col.cl-r-number { width: 8.8%; }
-.cl-report col.cl-r-count { width: 6.6%; }
-.cl-report col.cl-r-injuries { width: 14%; }
+.cl-report col.cl-r-count { width: 6%; }
+.cl-report col.cl-r-xp { width: 8.8%; }
+.cl-report col.cl-r-injuries { width: 13%; }
 
 .cl-report .cl-report-header th
 {
@@ -447,7 +448,8 @@
 .cl-report td.cl-r-armor,
 .cl-report td.cl-r-hp,
 .cl-report td.cl-r-number,
-.cl-report td.cl-r-count
+.cl-report td.cl-r-count,
+.cl-report td.cl-r-xp
 {
 	text-align: center;
 }
@@ -546,6 +548,52 @@
 	height: 3.4rem;
 	font-weight: bold;
 	border-top: 2px solid rgba(90, 66, 34, 0.6);
+}
+
+/* Experience: what someone had, what they gained, and a line where a level was reached */
+.cl-report .cl-report-xp
+{
+	position: relative;
+	height: 2.6rem;
+	overflow: hidden;
+	border: 1px solid rgba(70, 48, 24, 0.75);
+	background-color: rgba(90, 66, 34, 0.14);
+}
+
+.cl-report .cl-xp-before,
+.cl-report .cl-xp-gained,
+.cl-report .cl-xp-level
+{
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.cl-report .cl-xp-before
+{
+	background-color: rgba(90, 66, 34, 0.42);
+}
+
+.cl-report .cl-xp-gained
+{
+	background-color: #d19a2a;
+}
+
+.cl-report .cl-xp-level
+{
+	width: 0.3rem;
+	margin-left: -0.15rem;
+	background-color: #8f1e1e;
+}
+
+.cl-report .cl-xp-text
+{
+	position: relative;
+	line-height: 2.5rem;
+	text-align: center;
+	font-weight: bold;
+	text-shadow: -1px -1px 1px #ecd9ac, -1px 0px 1px #ecd9ac, -1px 1px 1px #ecd9ac, 0px -1px 1px #ecd9ac, 0px 1px 1px #ecd9ac, 1px -1px 1px #ecd9ac, 1px 0px 1px #ecd9ac, 1px 1px 1px #ecd9ac, 0 0 4px #ecd9ac;	/* readable over the line */
 }
 
 /* Picture and name next to each other */

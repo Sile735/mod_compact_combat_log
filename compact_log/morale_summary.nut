@@ -94,5 +94,8 @@ CL.addMoraleCheck <- function( _eventID, _entity, _outcome, _text, _singleText =
 	local compactText = T.recordIcon("ui/icons/morale.png", summary.RecordID) + badgeParts.reduce(@(a, b) a + "/" + b);
 	local expandedText = summary.Checks.len() == 1 && _singleText != null ? _singleText : (T.icon("ui/icons/morale.png") + text);
 	local singleEntity = summary.Checks.len() == 1 ? _entity : null;
+	if (singleEntity != null)
+		compactText = expandedText;
+	CL.markReported(_eventID, _entity.getID() + "~morale");	// see CL.sendEffectChanges
 	CL.Table.onMorale(_eventID, compactText, expandedText, singleEntity);
 }

@@ -293,7 +293,7 @@ CL.Table <- {
 			if (!isDestroyed && damage <= 0)
 				continue;
 
-			if (!CL.markReported(eventID, id + "#shield"))
+			if (!CL.markReportedOnce(_frame, eventID, id + "#shield"))
 				continue;
 
 			local record = CL.addRecord(snap.ShieldName, [
@@ -320,7 +320,8 @@ CL.Table <- {
 		});
 	}
 
-	// Sends both a compact collapsed badge and the full expanded text for morale checks linked to an ability
+	// Sends both a compact collapsed badge and the full expanded text for morale checks linked to an ability.
+	// A single check (_singleEntity) is short enough to show as it is: the UI does not fold it.
 	function onMorale( _eventID, _compactText, _expandedText, _singleEntity = null )
 	{
 		if (!this.isAbilityEvent(_eventID))
@@ -329,7 +330,8 @@ CL.Table <- {
 		local payload = {
 			EventID = _eventID + "",
 			MoraleCompact = _compactText,
-			MoraleFull = _expandedText
+			MoraleFull = _expandedText,
+			CollapseMorale = CL.getSetting("CollapseMorale")
 		};
 		if (_singleEntity != null)
 			payload.MoraleEntity <- this.buildEntityData(_singleEntity);

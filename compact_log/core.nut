@@ -315,8 +315,14 @@ CL.openFrame <- function( _eventID, _entities )
 		IsUse = false,			// a skill use (see the use hook); attacks inside it get their own lines
 		Skill = null,			// the skill used or attacking (names the cause of morale checks, morale_breakdown.nut)
 		LastAttackID = null,	// for a skill use: the event of the last attack made during it
+		NestedIDs = [],			// events that ran inside this one: what they reported is not reported again
 		Breakdown = null		// for an attack: what each skill added to its numbers (breakdown.nut), when the setting is on
 	};
+	foreach (f in CL.Frames)
+	{
+		if (f.ID != _eventID && f.NestedIDs.find(_eventID) == null)
+			f.NestedIDs.push(_eventID);
+	}
 	foreach (f in CL.Frames)
 	{
 		if (f.ID == _eventID)
@@ -514,6 +520,28 @@ CL.markReported <- function( _eventID, _key )
 	return true;
 }
 
+CL.isReported <- function( _eventID, _key )
+{
+	return _eventID in CL.Reported && _key in CL.Reported[_eventID];
+}
+
+// Whether an event that ran inside this frame already reported it: the first targets of a swing, a riposte, ...
+CL.isReportedInside <- function( _frame, _key )
+{
+	foreach (id in _frame.NestedIDs)
+	{
+		if (CL.isReported(id, _key))
+			return true;
+	}
+	return false;
+}
+
+// False if it was already reported, by this event or by one inside the frame
+CL.markReportedOnce <- function( _frame, _eventID, _key )
+{
+	return !CL.isReportedInside(_frame, _key) && CL.markReported(_eventID, _key);
+}
+
 // Effects gained and lost, and being knocked back or pulled, by everyone the event touched
 CL.sendEffectChanges <- function( _frame, _eventID = null )
 {
@@ -528,20 +556,28 @@ CL.sendEffectChanges <- function( _frame, _eventID = null )
 			continue;
 
 		local parts = [];
+		local tableParts = [];	// the Abilities table shows a morale check's new state with the check itself
+		local isMoraleShown = CL.isReported(eventID, id + "~morale") || CL.isReportedInside(_frame, id + "~morale");
+		local add = function( _text, _skillID = null )
+		{
+			parts.push(_text);
+			if (_skillID != "special.morale.check" || !isMoraleShown)
+				tableParts.push(_text);
+		};
 		local after = CL.getStatusEffects(entity);
 		foreach (skillID, s in after)
 		{
-			if (!(skillID in snap.Effects) && CL.markReported(eventID, id + "+" + skillID))
-				parts.push(CL.Text.skill(s, entity));
+			if (!(skillID in snap.Effects) && CL.markReportedOnce(_frame, eventID, id + "+" + skillID))
+				add(CL.Text.skill(s, entity), skillID);
 		}
 		foreach (skillID, s in snap.Effects)
 		{
-			if (!(skillID in after) && !::MSU.isNull(s) && CL.markReported(eventID, id + "-" + skillID))
-				parts.push(CL.Text.lostSkill(s, entity));
+			if (!(skillID in after) && !::MSU.isNull(s) && CL.markReportedOnce(_frame, eventID, id + "-" + skillID))
+				add(CL.Text.lostSkill(s, entity), skillID);
 		}
 
 		// Moved by someone else (the user moving on purpose is the skill itself)
-		if (id != _frame.UserID && snap.Tile != null && entity.isPlacedOnMap() && !entity.getTile().isSameTileAs(snap.Tile) && CL.markReported(eventID, id + "@"))
+		if (id != _frame.UserID && snap.Tile != null && entity.isPlacedOnMap() && !entity.getTile().isSameTileAs(snap.Tile) && CL.markReportedOnce(_frame, eventID, id + "@"))
 		{
 			local word = "moved";
 			if (user != null && user.Entity != null && user.Entity.isPlacedOnMap())
@@ -550,7 +586,7 @@ CL.sendEffectChanges <- function( _frame, _eventID = null )
 				local before = snap.Tile.getDistanceTo(from), now = entity.getTile().getDistanceTo(from);
 				word = now > before ? "knocked back" : now < before ? "pulled" : "moved";
 			}
-			parts.push(CL.Text.color(word, CL.Text.Muted));
+			add(CL.Text.color(word, CL.Text.Muted));
 		}
 
 		if (parts.len() == 0)
@@ -558,7 +594,7 @@ CL.sendEffectChanges <- function( _frame, _eventID = null )
 		local prefix = id == _frame.TargetID ? "" : CL.Text.entity(entity) + ": ";
 		local text = prefix + parts.reduce(@(a, b) a + " " + b);
 		CL.send(eventID, text, "effects");
-		CL.Table.onEffectChanges(eventID, entity, parts);
+		CL.Table.onEffectChanges(eventID, entity, tableParts);
 	}
 }
 

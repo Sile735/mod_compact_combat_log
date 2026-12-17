@@ -126,6 +126,8 @@ TacticalScreenTopbarEventLogModule.prototype.createDIV = function (_parentDiv)
 	this.mCLTableGroupOrder = [];
 	this.mCLExpandTimer = null;
 	this.mCLScrollTimer = null;
+	this.mCLTableFollow = true;	// stay at the newest row, until the player scrolls up
+	this.mCLTableLastTop = 0;
 
 	this.CL_createTabBar();
 	this.CL_createTableView();
@@ -169,6 +171,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createColGroup = function ()
 
 TacticalScreenTopbarEventLogModule.prototype.CL_createTableView = function ()
 {
+	var self = this;
 	// Fixed header row right beneath the tab bar (Coherent UI WebKit does not support position: sticky)
 	var header = $('<div class="cl-table-header"></div>');
 	var headTable = $('<table class="cl-ability-table cl-ability-table-head"></table>');
@@ -192,6 +195,18 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createTableView = function ()
 	scroll.on("mousewheel wheel", function (_event)
 	{
 		_event.stopPropagation();
+	});
+	scroll.on("scroll", function ()
+	{
+		if (this.scrollHeight - this.scrollTop - this.clientHeight < 20)
+		{
+			self.mCLTableFollow = true;
+		}
+		else if (this.scrollTop < self.mCLTableLastTop - 2)
+		{
+			self.mCLTableFollow = false;	// only moving up counts: new rows also leave the end out of view
+		}
+		self.mCLTableLastTop = this.scrollTop;
 	});
 	panel.append(scroll);
 	this.mEventsListContainer.append(panel);
@@ -262,6 +277,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_scrollTableNow = function (_scro
 	if (el)
 	{
 		el.scrollTop = el.scrollHeight;
+		this.mCLTableLastTop = el.scrollTop;
 	}
 };
 
@@ -271,6 +287,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_updateTableScroll = function (_s
 	{
 		return;
 	}
+	this.mCLTableFollow = true;
 	this.CL_scrollTableNow(true);
 	var self = this;
 	if (this.mCLScrollTimer !== null && this.mCLScrollTimer !== undefined)
@@ -281,8 +298,17 @@ TacticalScreenTopbarEventLogModule.prototype.CL_updateTableScroll = function (_s
 	this.mCLScrollTimer = setTimeout(function ()
 	{
 		self.mCLScrollTimer = null;
-		self.CL_scrollTableNow(true);
+		self.CL_scrollTableNow(self.mCLTableFollow);
 	}, 50);
+};
+
+// After new content: to the end, unless the player scrolled up to read older rows
+TacticalScreenTopbarEventLogModule.prototype.CL_followTable = function ()
+{
+	if (this.mCLTableFollow)
+	{
+		this.CL_updateTableScroll(true);
+	}
 };
 
 TacticalScreenTopbarEventLogModule.prototype.CL_createToolStrip = function ()
@@ -379,10 +405,10 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createCollapseButton = function 
 	_row.append(button);
 	button.click(function ()
 	{
-		self.CL_setMoraleCollapsed(!self.mCLMoraleCollapsed, true);
+		self.CL_setMoraleCollapsed(!self.mCLMoraleCollapsed);
 		if (self.mCLActiveTab === "table")
 		{
-			self.CL_updateTableScroll(true);
+			self.CL_followTable();
 		}
 		else
 		{
@@ -393,15 +419,25 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createCollapseButton = function 
 	this.CL_setMoraleCollapsed(this.mCLMoraleCollapsed === true);
 };
 
-// For every line there is, and for the lines to come (table morale always starts collapsed; only the button toggles it)
-TacticalScreenTopbarEventLogModule.prototype.CL_setMoraleCollapsed = function (_isCollapsed, _includeTable)
+// For every line there is, and for the lines to come, in the log and in the table
+TacticalScreenTopbarEventLogModule.prototype.CL_setMoraleCollapsed = function (_isCollapsed)
 {
 	this.mCLMoraleCollapsed = _isCollapsed;
 	this.mCLToolStrip.find(".cl-collapse-button").toggleClass("is-collapsed", _isCollapsed);
 	this.mEventsListScrollContainer.children(".cl-entry").toggleClass("is-morale-collapsed", _isCollapsed);
-	if (_includeTable === true && this.mCLTable)
+	if (this.mCLTable)
 	{
 		this.mCLTable.find(".cl-cons-morale").toggleClass("is-collapsed", _isCollapsed);
+	}
+};
+
+// The setting says how morale checks start; it is sent along, so a change takes effect right away
+TacticalScreenTopbarEventLogModule.prototype.CL_applyCollapseSetting = function (_isCollapsed)
+{
+	if (_isCollapsed !== this.mCLCollapseSetting)
+	{
+		this.mCLCollapseSetting = _isCollapsed;
+		this.CL_setMoraleCollapsed(_isCollapsed === true);
 	}
 };
 
@@ -435,6 +471,14 @@ TacticalScreenTopbarEventLogModule.prototype.CL_setFilter = function (_id, _isSh
 {
 	this.mContainer.toggleClass("cl-hide-" + _id, !_isShown);
 	this.mCLToolStrip.find('.cl-filter-button[data-filter="' + _id + '"]').toggleClass("is-off", !_isShown);
+	if (this.mCLTable)
+	{
+		var self = this;
+		this.mCLTable.children("tbody.cl-use-group").each(function ()
+		{
+			self.CL_refreshGroup($(this));
+		});
+	}
 	if (_save)
 	{
 		var state = CompactLog.loadHidden();
@@ -786,12 +830,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_addFragment = function (_data)
 		return;
 	}
 
-	// The setting says how morale checks start; it is sent along, so a change takes effect right away
-	if (_data.CollapseMorale !== this.mCLCollapseSetting)
-	{
-		this.mCLCollapseSetting = _data.CollapseMorale;
-		this.CL_setMoraleCollapsed(_data.CollapseMorale === true);
-	}
+	this.CL_applyCollapseSetting(_data.CollapseMorale);
 
 	var line = this.CL_getLine(_data.EventID);
 	this.CL_classify(line, _data);
@@ -837,39 +876,35 @@ TacticalScreenTopbarEventLogModule.prototype.CL_setChanceState = function (_cell
 	}
 };
 
-TacticalScreenTopbarEventLogModule.prototype.CL_refreshGroupCategory = function (_group)
+TacticalScreenTopbarEventLogModule.prototype.CL_setRowCategory = function (_info, _cat)
 {
+	_info.row.removeClass("cl-cat-hit cl-cat-miss cl-cat-skill").addClass("cl-cat-" + _cat);
+	_info.cat = _cat;
+	this.CL_refreshGroup(_info.group);
+};
+
+// The filters hide single rows. The user and the ability stand in the first row of the use that is still shown.
+TacticalScreenTopbarEventLogModule.prototype.CL_refreshGroup = function (_group)
+{
+	var head = _group.data("clHead");
 	var ids = _group.data("clEventIds") || [];
-	var hasHit = false;
-	var hasMiss = false;
+	var main = null;
 	for (var i = 0; i < ids.length; ++i)
 	{
 		var info = this.mCLTableRows[ids[i]];
-		if (!info)
+		if (info && (main === null || (main.isHidden && !this.mContainer.hasClass("cl-hide-" + info.cat))))
 		{
-			continue;
-		}
-		if (info.cat === "hit")
-		{
-			hasHit = true;
-			break;
-		}
-		if (info.cat === "miss")
-		{
-			hasMiss = true;
+			main = { info: info, isHidden: this.mContainer.hasClass("cl-hide-" + info.cat) };
 		}
 	}
-	var next = hasHit ? "hit" : (hasMiss ? "miss" : "skill");
-	var current = _group.data("clCat");
-	if (current !== next)
+	if (main === null || !head || main.info.row.hasClass("cl-row-main"))
 	{
-		if (current)
-		{
-			_group.removeClass("cl-cat-" + current);
-		}
-		_group.addClass("cl-cat-" + next);
-		_group.data("clCat", next);
+		return;
 	}
+	_group.children("tr").removeClass("cl-row-main").addClass("cl-row-sub");
+	main.info.row.removeClass("cl-row-sub").addClass("cl-row-main");
+	main.info.userCell.append(head.user);
+	main.info.abilityCell.append(head.ability);
 };
 
 TacticalScreenTopbarEventLogModule.prototype.CL_addSearchTerm = function (_group, _term)
@@ -1066,8 +1101,10 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRow = function (_data)
 	var abilityCell = $('<td class="cl-col-ability"></td>');
 	if (isFirstRow)
 	{
-		userCell.append(this.CL_buildPortraitNode(_data.User));
-		abilityCell.append(this.CL_buildAbilityNode(_data.Ability));
+		var head = { user: this.CL_buildPortraitNode(_data.User), ability: this.CL_buildAbilityNode(_data.Ability) };
+		userCell.append(head.user);
+		abilityCell.append(head.ability);
+		group.data("clHead", head);
 	}
 
 	var targetCell = $('<td class="cl-col-target"></td>');
@@ -1122,6 +1159,8 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRow = function (_data)
 		row: tr,
 		group: group,
 		cat: _data.Cat || "skill",
+		userCell: userCell,
+		abilityCell: abilityCell,
 		targetCell: targetCell,
 		chanceCell: chanceCell,
 		damageCell: damageCell,
@@ -1133,7 +1172,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRow = function (_data)
 		moraleEl: null
 	};
 	this.mCLTableRows[_data.EventID] = rowInfo;
-	this.CL_refreshGroupCategory(group);
+	this.CL_setRowCategory(rowInfo, rowInfo.cat);
 
 	if (_data.InitialConsequences && _data.InitialConsequences.length > 0)
 	{
@@ -1147,7 +1186,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableAddRow = function (_data)
 	{
 		this.CL_applyTableSearch(group);
 	}
-	this.CL_updateTableScroll(true);
+	this.CL_followTable();
 };
 
 // _data: { EventID, Cat, HitState, AddTarget, DamageEntity, DamageParts, Consequence, ConsequenceKind, Consequences, MoraleCompact, MoraleFull, MoraleEntity }
@@ -1165,8 +1204,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 
 	if (_data.Cat)
 	{
-		info.cat = _data.Cat;
-		this.CL_refreshGroupCategory(info.group);
+		this.CL_setRowCategory(info, _data.Cat);
 	}
 	if (_data.HitState)
 	{
@@ -1240,6 +1278,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 	}
 	if (_data.MoraleCompact)
 	{
+		this.CL_applyCollapseSetting(_data.CollapseMorale);
 		if (!info.hasConsequences)
 		{
 			info.consequencesCell.empty();
@@ -1248,8 +1287,8 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 		if (info.moraleEl === null)
 		{
 			var self = this;
-			// Always start collapsed in the table so morale checks don't bloat row height
-			var mEl = $('<div class="cl-cons-item cl-cons-morale is-collapsed"></div>');
+			var mEl = $('<div class="cl-cons-item cl-cons-morale"></div>');
+			mEl.toggleClass("is-collapsed", this.mCLMoraleCollapsed === true);
 			var mPortrait = $('<span class="cl-cons-portrait cl-morale-portrait"></span>');
 			var mBody = $('<span class="cl-cons-text"></span>');
 			var toggle = $('<span class="cl-table-morale-toggle"><span class="cl-arrow"></span><span class="cl-table-morale-compact"></span></span>');
@@ -1257,7 +1296,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 			toggle.click(function ()
 			{
 				mEl.toggleClass("is-collapsed");
-				self.CL_updateTableScroll(false);
+				self.CL_followTable();
 			});
 			mBody.append(toggle, full);
 			mEl.append(mPortrait, mBody);
@@ -1273,11 +1312,11 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 				this.CL_addSearchTerm(info.group, _data.MoraleEntity.PlainName);
 			}
 			mp.append(this.CL_buildPortraitNode(_data.MoraleEntity));
-			info.moraleEl.addClass("has-portrait");
+			info.moraleEl.addClass("has-portrait is-single");	// one check: nothing to fold
 		}
 		else
 		{
-			info.moraleEl.removeClass("has-portrait");
+			info.moraleEl.removeClass("has-portrait is-single");
 		}
 		info.moraleEl.find(".cl-table-morale-compact").html(CompactLog.parseBBCode(_data.MoraleCompact));
 		info.moraleEl.find(".cl-table-morale-full").html(CompactLog.parseBBCode(_data.MoraleFull || _data.MoraleCompact));
@@ -1287,7 +1326,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_tableUpdateRow = function (_data
 	{
 		this.CL_applyTableSearch(info.group);
 	}
-	this.CL_updateTableScroll(true);
+	this.CL_followTable();
 };
 
 CompactLog.clear = TacticalScreenTopbarEventLogModule.prototype.clear;
@@ -1299,6 +1338,8 @@ TacticalScreenTopbarEventLogModule.prototype.clear = function ()
 	this.mCLTableRows = {};
 	this.mCLTableGroups = {};
 	this.mCLTableGroupOrder = [];
+	this.mCLTableFollow = true;
+	this.mCLTableLastTop = 0;
 	if (this.mCLTable)
 	{
 		this.mCLTable.children("tbody").remove();

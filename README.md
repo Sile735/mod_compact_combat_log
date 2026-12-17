@@ -56,7 +56,7 @@ Abilities Table tab:
 
 - **No repeated words:** the game's descriptive lines ("X's heavy throw knocks Y back") are left out, since the line already shows the effects and the knock back. A setting keeps them. Anything else written during an attack (by the game or other mods) stays in the same line, in italics.
 - **Morale checks fold into a summary**, such as `3 allies failed, 2 enemies succeeded`, so a death or a rout does not flood the log. Hover it to see who, with the chance, the roll and the change. Click it to open or close the checks of that line; the arrow button next to the morale filter does it for every line. A setting says whether they start open or folded. A search still finds what is inside.
-- **Abilities table tab**: switch between the **Log** text stream and the **Abilities** table at the top of the combat log. Each ability usage is shown as a structured row (with multi-target and stray-shot attacks grouped together) with columns for **User** (portrait), **Skill** (icon), **Target** (portrait), **Hit %** (chance and roll color-coded by hit/miss/shield), **Damage**, and **Consequences** (each affected character shown by portrait with broken shields, destroyed armor, injuries, kills, status effects, displacement, stat changes, and collapsed-by-default morale). All tooltips, filters, and search work in both tabs.
+- **Abilities table tab**: switch between the **Log** text stream and the **Abilities** table at the top of the combat log. Each ability usage is shown as a structured row (with multi-target and stray-shot attacks grouped together) with columns for **User** (portrait), **Skill** (icon), **Target** (portrait), **Hit %** (chance and roll color-coded by hit/miss/shield), **Damage**, and **Consequences** (each affected character shown by portrait with broken shields, destroyed armor, injuries, kills, status effects, displacement, stat changes, and morale checks, folded into a badge when there are several). All tooltips, filters, and search work in both tabs. The table stays at the newest row until you scroll up to read older ones.
 - **Filters and search** in a small strip at the bottom right of the log:
   - Hits, misses, skills, morale, other, your side, enemies. Lit buttons are shown; click one to hide those lines, click again to show them. Right click shows only that one. Your choice is remembered.
   - The magnifier opens a search box: only lines with your text stay (a name, a skill, an injury), with the text marked in yellow. While you type, the game's hotkeys are off; Enter goes back to the battle, Escape closes the search.
@@ -109,6 +109,12 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 ---
 
 ## Changelog
+
+**0.6.0**
+- New **Abilities** tab next to the log: a table with a row for every skill used, with portraits, skill icons, hit chance and roll, damage and consequences (by [kovasap](https://github.com/kovasap)).
+- Shield damage done by skills such as Split Shield shows in the table.
+- "No Ammunition" no longer shows for a crossbow or handgonne that only needs to be reloaded.
+- Fix: effects gained from an attack on several targets could show a second time on the line of the last target.
 
 **0.5.0**
 - New setting **Show only failed morale checks**, on by default: passed checks and those that changed nothing are left out. It replaces "Show passed morale checks".

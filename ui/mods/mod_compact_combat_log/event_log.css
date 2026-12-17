@@ -238,6 +238,7 @@
 .tactical-screen .topbar-event-log-module.cl-hide-miss .cl-cat-miss,
 .tactical-screen .topbar-event-log-module.cl-hide-skill .cl-cat-skill,
 .tactical-screen .topbar-event-log-module.cl-hide-morale .cl-cat-morale,
+.tactical-screen .topbar-event-log-module.cl-hide-morale .cl-cons-item.cl-cons-morale,
 .tactical-screen .topbar-event-log-module.cl-hide-other .cl-cat-other,
 .tactical-screen .topbar-event-log-module.cl-hide-ally .cl-side-ally,
 .tactical-screen .topbar-event-log-module.cl-hide-enemy .cl-side-enemy,
@@ -820,7 +821,17 @@
 	font-size: 0.8rem;
 }
 
-/* Collapsed-by-default morale checks inside table rows */
+/* Morale checks inside table rows: folded into a badge, unless there is only one */
+.tactical-screen .topbar-event-log-module .cl-cons-morale.is-single .cl-table-morale-toggle
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-morale.is-single.is-collapsed .cl-table-morale-full
+{
+	display: inline;
+}
+
 .tactical-screen .topbar-event-log-module .cl-table-morale-toggle
 {
 	cursor: pointer;

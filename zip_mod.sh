@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Builds mod_compact_combat_log.zip with the same layout the game expects.
+# Builds mod_compact_combat_log-<version>.zip with the same layout the game expects. Never overwrites a zip.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 MOD_NAME="mod_compact_combat_log"
-ZIP_FILE="${MOD_NAME}.zip"
+VERSION="$(sed -n 's/.*Version = "\([^"]*\)".*/\1/p' scripts/\!mods_preload/*.nut | head -n 1)"
+ZIP_FILE="${MOD_NAME}-${VERSION}.zip"
 CONTENTS=(scripts compact_log ui gfx)
 
 if ! command -v zip >/dev/null 2>&1; then
@@ -20,7 +21,10 @@ for dir in "${CONTENTS[@]}"; do
 	fi
 done
 
-rm -f "${ZIP_FILE}"
+if [ -e "${ZIP_FILE}" ]; then
+	echo "error: ${ZIP_FILE} already exists, move it away first" >&2
+	exit 1
+fi
 
 zip -r "${ZIP_FILE}" "${CONTENTS[@]}" \
 	-x '*.DS_Store' '*.swp' '*~'

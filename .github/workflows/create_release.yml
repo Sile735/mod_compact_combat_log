@@ -19,8 +19,9 @@ jobs:
       - name: Create versioned ZIP
         run: |
           # The zip root must contain scripts/ etc. directly, exactly as in the game's data folder.
-          # Development-only files are left out: git files, the BBBuilder cache and the unpacked brush sources.
-          zip -r "mod_compact_combat_log-${{ github.event.release.tag_name }}.zip" . -x '*.git*' '.bbbuilder/*' 'unpacked_brushes/*' '.editorconfig' '*.sublime-*'
+          # Development-only files are left out: git files, the BBBuilder cache, the unpacked brush sources,
+          # the README's screenshot and the local zip script.
+          zip -r "mod_compact_combat_log-${{ github.event.release.tag_name }}.zip" . -x '*.git*' '.bbbuilder/*' 'unpacked_brushes/*' '.editorconfig' '*.sublime-*' 'abilities_table_log.png' 'zip_mod.sh'
 
       - name: Upload to Release
         uses: ncipollo/release-action@v1.12.0

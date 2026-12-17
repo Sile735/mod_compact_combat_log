@@ -4,6 +4,10 @@ local howTo = "\n\nLit: shown. Click to hide them, click again to show them.\nRi
 
 ::CompactLog.Mod.Tooltips.setTooltips({
 	Event = ::MSU.Class.CustomTooltip(@(_data) ::CompactLog.getRecordTooltip(_data.ExtraData)),
+	Tab = {
+		log = ::MSU.Class.BasicTooltip("Combat Log", "Shows battle events as a compact text stream."),
+		table = ::MSU.Class.BasicTooltip("Abilities Table", "Shows ability usages in battle as a table with character portraits, ability icons, hit chance and roll, damage done, and consequences.")
+	},
 	Filter = {
 		search = ::MSU.Class.BasicTooltip("Search", "Opens a search box: only lines with the text you type stay in the log, such as a name, a skill or an injury.\n\nEnter: back to the battle, the search stays.\nEscape or click again: closes the search and shows everything."),
 		hit = ::MSU.Class.BasicTooltip("Hits", "Attacks that landed: the damage, injuries and kills." + howTo),

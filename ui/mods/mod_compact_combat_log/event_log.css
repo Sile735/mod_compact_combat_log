@@ -36,12 +36,14 @@
 }
 
 /* Hoverable names and numbers keep the line's colors (Nested Tooltips can set its own link color) */
-.tactical-screen .topbar-event-log-module .entry.cl-entry div.msu-nested-tooltip-source
+.tactical-screen .topbar-event-log-module .entry.cl-entry div.msu-nested-tooltip-source,
+.tactical-screen .topbar-event-log-module .cl-ability-table div.msu-nested-tooltip-source
 {
 	color: inherit !important;
 }
 
-.tactical-screen .topbar-event-log-module .entry.cl-entry div.msu-nested-tooltip-source:hover
+.tactical-screen .topbar-event-log-module .entry.cl-entry div.msu-nested-tooltip-source:hover,
+.tactical-screen .topbar-event-log-module .cl-ability-table div.msu-nested-tooltip-source:hover
 {
 	text-decoration: underline;
 }
@@ -317,7 +319,8 @@
 
 /* The searched text in the lines that stay: a yellow marker stroke over the ink, a little taller than the letters,
    faded at its top and bottom edges like a real highlighter. The text keeps its own color. */
-.tactical-screen .topbar-event-log-module .entry span.cl-hl
+.tactical-screen .topbar-event-log-module .entry span.cl-hl,
+.tactical-screen .topbar-event-log-module .cl-ability-table span.cl-hl
 {
 	background: -webkit-linear-gradient(top, rgba(255, 222, 80, 0) 0%, rgba(255, 216, 64, 0.72) 14%, rgba(250, 200, 40, 0.78) 86%, rgba(250, 200, 40, 0) 100%);
 	border-radius: 0.3rem;
@@ -325,4 +328,547 @@
 	margin: 0 -0.08rem;
 	-webkit-box-shadow: 0 0 0.25rem rgba(255, 200, 40, 0.45);
 	box-shadow: 0 0 0.25rem rgba(255, 200, 40, 0.45);
+}
+
+/* ---------------------------------------------------------------- tab bar: top of the log */
+
+.tactical-screen .topbar-event-log-module .cl-has-tab-bar
+{
+	padding-top: 2.6rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-bar
+{
+	position: absolute;
+	left: 0.6rem;
+	right: 2.0rem;
+	top: 0.25rem;
+	padding: 0.15rem 0;
+	background-color: rgba(30, 22, 12, 0.6);
+	border-radius: 0.4rem;
+	z-index: 6;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-row
+{
+	display: table;
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: separate;
+	border-spacing: 0.25rem 0;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-button
+{
+	display: table-cell;
+	height: 1.9rem;
+	line-height: 1.9rem;
+	text-align: center;
+	vertical-align: middle;
+	border: 1px solid #6b5839;
+	border-radius: 0.3rem;
+	background-color: rgba(18, 12, 6, 0.45);
+	color: #c8b694;
+	font-size: 1.25rem;
+	cursor: pointer;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-button:hover
+{
+	border-color: #d8ba7c;
+	background-color: rgba(200, 168, 104, 0.25);
+	color: #f4ead2;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-button.is-active
+{
+	border-color: #f0d494;
+	background-color: rgba(200, 168, 104, 0.42);
+	color: #fff6dc;
+	font-weight: bold;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-button img
+{
+	height: 1.35rem;
+	width: auto;
+	vertical-align: middle;
+	margin-right: 0.35rem;
+	position: relative;
+	top: -0.1rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-tab-button:not(.is-active) img
+{
+	opacity: 0.7;
+}
+
+/* Tab visibility switching */
+.tactical-screen .topbar-event-log-module.cl-tab-table .cl-log-view
+{
+	display: none !important;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-header,
+.tactical-screen .topbar-event-log-module .cl-table-panel
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module.cl-tab-table .cl-table-header,
+.tactical-screen .topbar-event-log-module.cl-tab-table .cl-table-panel
+{
+	display: block;
+}
+
+/* ---------------------------------------------------------------- abilities table */
+
+.tactical-screen .topbar-event-log-module .cl-table-header
+{
+	position: absolute;
+	left: 0.6rem;
+	right: 2.0rem;
+	top: 2.6rem;
+	background-color: rgba(38, 27, 15, 0.85);
+	border: 1px solid #8a7550;
+	border-radius: 0.25rem;
+	z-index: 5;
+	-webkit-box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-panel
+{
+	position: absolute;
+	left: 0.6rem;
+	right: 0.8rem;
+	top: 4.75rem;
+	bottom: 2.65rem;
+	z-index: 4;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-scroll
+{
+	width: 100%;
+	height: 100%;
+	overflow-y: scroll;
+	overflow-x: hidden;
+	-webkit-box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-scroll::-webkit-scrollbar
+{
+	width: 1.2rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-scroll::-webkit-scrollbar-track
+{
+	background: rgba(30, 22, 12, 0.25);
+	border-radius: 0.4rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-scroll::-webkit-scrollbar-thumb
+{
+	background: rgba(138, 117, 80, 0.75);
+	border: 1px solid #c8a868;
+	border-radius: 0.4rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-scroll::-webkit-scrollbar-thumb:hover
+{
+	background: rgba(180, 150, 98, 0.9);
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table
+{
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+/* Column widths shared by the fixed header table and the scrolling body table.
+   User, Skill, and Target show portraits/icons only; Hit % stacks chance and roll on two lines. */
+.tactical-screen .topbar-event-log-module .cl-ability-table col.cl-col-user { width: 3.5rem; }
+.tactical-screen .topbar-event-log-module .cl-ability-table col.cl-col-ability { width: 3.2rem; }
+.tactical-screen .topbar-event-log-module .cl-ability-table col.cl-col-target { width: 3.8rem; }
+.tactical-screen .topbar-event-log-module .cl-ability-table col.cl-col-chance { width: 4.2rem; }
+.tactical-screen .topbar-event-log-module .cl-ability-table col.cl-col-damage { width: 8.6rem; }
+.tactical-screen .topbar-event-log-module .cl-ability-table col.cl-col-consequences { width: auto; }
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-head th
+{
+	padding: 0.25rem 0.2rem;
+	font-size: 1.1rem;
+	font-weight: bold;
+	color: #f0dfb8;
+	text-align: left;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-head th.cl-col-user,
+.tactical-screen .topbar-event-log-module .cl-ability-table-head th.cl-col-ability,
+.tactical-screen .topbar-event-log-module .cl-ability-table-head th.cl-col-target,
+.tactical-screen .topbar-event-log-module .cl-ability-table-head th.cl-col-chance
+{
+	text-align: center;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td
+{
+	padding: 0.24rem 0.2rem;
+	vertical-align: middle;
+	font-size: 1.15rem;
+	line-height: 1.4rem;
+	overflow: hidden;
+	word-wrap: normal;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-user,
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-ability,
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-target,
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-chance
+{
+	text-align: center;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-chance
+{
+	white-space: nowrap;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-consequences
+{
+	word-wrap: break-word;
+	overflow-wrap: break-word;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tbody.cl-use-group:nth-child(even)
+{
+	background-color: rgba(80, 58, 30, 0.08);
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tbody.cl-use-group + tbody.cl-use-group tr.cl-row-main td
+{
+	border-top: 1px solid rgba(110, 94, 68, 0.38);
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tr.cl-row-sub td.cl-col-target,
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tr.cl-row-sub td.cl-col-chance,
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tr.cl-row-sub td.cl-col-damage,
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tr.cl-row-sub td.cl-col-consequences
+{
+	border-top: 1px dashed rgba(110, 94, 68, 0.24);
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tbody.cl-side-ally tr.cl-row-main td.cl-col-user
+{
+	border-left: 0.22rem solid #1e468f;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body tbody.cl-side-enemy tr.cl-row-main td.cl-col-user
+{
+	border-left: 0.22rem solid #8f1e1e;
+}
+
+/* Inline icons inside table cells (excluding user/target portraits and ability icons) */
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td img
+{
+	height: 1.25rem;
+	width: auto;
+	vertical-align: middle;
+	margin: 0 0.1rem 0 0.05rem;
+	position: relative;
+	top: -0.08rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td img[src*="/ui/items/"]
+{
+	height: 1.8rem;
+	margin: -0.25rem -0.15rem -0.25rem 0;
+	top: 0;
+}
+
+/* Framed character portrait (User & Target cells) */
+.tactical-screen .topbar-event-log-module .cl-portrait-link
+{
+	display: inline-block;
+	vertical-align: middle;
+	line-height: 0;
+}
+
+.tactical-screen .topbar-event-log-module .cl-portrait
+{
+	display: inline-block;
+	position: relative;
+	width: 2.4rem;
+	height: 2.4rem;
+	overflow: hidden;
+	border-radius: 0.3rem;
+	border: 1px solid #8a7550;
+	background-color: rgba(30, 22, 12, 0.2);
+	vertical-align: middle;
+}
+
+.tactical-screen .topbar-event-log-module .cl-portrait.cl-portrait-ally
+{
+	border-color: #2f5aa8;
+}
+
+.tactical-screen .topbar-event-log-module .cl-portrait.cl-portrait-enemy
+{
+	border-color: #9e2d2d;
+}
+
+.tactical-screen .topbar-event-log-module .cl-portrait.is-fallback
+{
+	line-height: 2.3rem;
+	font-size: 0.95rem;
+	text-align: center;
+	font-weight: bold;
+	color: #3d3d3d;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body .cl-portrait img
+{
+	position: absolute;
+	width: 145%;
+	max-width: none;
+	height: auto;
+	left: -22.5%;
+	top: -14%;
+	margin: 0;
+	pointer-events: none;
+}
+
+.tactical-screen .topbar-event-log-module .cl-target-wrap
+{
+	display: inline-block;
+	text-align: center;
+	line-height: 1;
+}
+
+.tactical-screen .topbar-event-log-module .cl-astray-tag
+{
+	font-size: 0.9rem;
+	line-height: 1rem;
+	color: #8f4e14;
+	margin-top: 0.1rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-self-tag
+{
+	font-size: 1.05rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-target-multi
+{
+	display: inline-block;
+	margin: 0.05rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-target-multi .cl-portrait
+{
+	width: 1.9rem;
+	height: 1.9rem;
+}
+
+/* Ability icon cell */
+.tactical-screen .topbar-event-log-module .cl-ability-icon
+{
+	display: inline-block;
+	line-height: 0;
+	vertical-align: middle;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body .cl-ability-icon img
+{
+	width: 2.15rem;
+	height: 2.15rem;
+	margin: 0;
+	top: 0;
+	border-radius: 0.25rem;
+	border: 1px solid rgba(110, 94, 68, 0.55);
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-fallback,
+.tactical-screen .topbar-event-log-module .cl-entity-fallback
+{
+	font-size: 1.0rem;
+	line-height: 1.15rem;
+}
+
+/* Hit chance & roll stacked on two lines, color-coded by hit / miss / shield */
+.tactical-screen .topbar-event-log-module .cl-chance-pct
+{
+	font-weight: bold;
+	line-height: 1.25rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-chance-roll
+{
+	font-size: 1.1rem;
+	line-height: 1.25rem;
+	margin-top: 0.05rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-chance.cl-state-hit
+{
+	color: #135213;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-chance.cl-state-miss
+{
+	color: #8f1e1e;
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body td.cl-col-chance.cl-state-shield
+{
+	color: #9a6a00;
+}
+
+.tactical-screen .topbar-event-log-module .cl-muted
+{
+	color: #6e5e44;
+}
+
+/* Damage and consequences cells */
+.tactical-screen .topbar-event-log-module .cl-dmg-line
+{
+	display: block;
+	white-space: normal;
+}
+
+.tactical-screen .topbar-event-log-module .cl-dmg-line + .cl-dmg-line
+{
+	margin-top: 0.15rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-dmg-portrait
+{
+	display: inline-block;
+	vertical-align: middle;
+	margin-right: 0.2rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-dmg-part
+{
+	display: inline-block;
+	white-space: nowrap;
+	margin-right: 0.2rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-dmg-death
+{
+	display: block;
+	clear: both;
+	margin-top: 0.12rem;
+	line-height: 1.3rem;
+	white-space: nowrap;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-item
+{
+	display: block;
+	line-height: 1.35rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-item.has-portrait
+{
+	display: table;
+	width: 100%;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-item + .cl-cons-item
+{
+	margin-top: 0.16rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-portrait
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-item.has-portrait > .cl-cons-portrait
+{
+	display: table-cell;
+	width: 2.0rem;
+	vertical-align: middle;
+	padding-right: 0.25rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-item.has-portrait > .cl-cons-text
+{
+	display: table-cell;
+	vertical-align: middle;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-portrait .cl-portrait,
+.tactical-screen .topbar-event-log-module .cl-dmg-portrait .cl-portrait
+{
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 0.22rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-portrait .cl-portrait.is-fallback,
+.tactical-screen .topbar-event-log-module .cl-dmg-portrait .cl-portrait.is-fallback
+{
+	line-height: 1.65rem;
+	font-size: 0.8rem;
+}
+
+/* Collapsed-by-default morale checks inside table rows */
+.tactical-screen .topbar-event-log-module .cl-table-morale-toggle
+{
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-morale-toggle:hover .cl-arrow
+{
+	opacity: 0.6;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-morale.is-collapsed .cl-arrow
+{
+	border-top: 0.35rem solid transparent;
+	border-bottom: 0.35rem solid transparent;
+	border-left: 0.5rem solid #6e5e44;
+	border-right: 0;
+	margin-right: 0.15rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-morale:not(.is-collapsed) .cl-arrow
+{
+	border-left: 0.35rem solid transparent;
+	border-right: 0.35rem solid transparent;
+	border-top: 0.5rem solid #6e5e44;
+	border-bottom: 0;
+	margin-right: 0.15rem;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-morale.is-collapsed .cl-table-morale-full
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-morale.is-collapsed.cl-morale-found .cl-table-morale-full
+{
+	display: inline;
+}
+
+.tactical-screen .topbar-event-log-module .cl-cons-morale:not(.is-collapsed) .cl-table-morale-compact
+{
+	display: none;
+}
+
+.tactical-screen .topbar-event-log-module .cl-table-empty
+{
+	padding: 1.4rem 0.8rem;
+	text-align: center;
+	color: #6e5e44;
+	font-style: italic;
 }

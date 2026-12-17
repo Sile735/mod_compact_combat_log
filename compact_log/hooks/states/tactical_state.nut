@@ -17,6 +17,7 @@
 		::CompactLog.Breakdown.MoraleUpdates = {};	// kept morale recordings (morale_breakdown.nut) are per battle
 		::CompactLog.MoraleSummaries = {};
 		::CompactLog.MoraleSummariesOrder = [];
+		::CompactLog.Table.reset();
 		return __original();
 	}}.onInit;
 

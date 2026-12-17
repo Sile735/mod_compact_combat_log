@@ -12,10 +12,24 @@
 
 		local eventID = CL.newEventID();
 		CL.LastEventByUser[_user.getID()] <- eventID;
-		local useFrame = CL.getCurrentFrame();
-		if (useFrame != null && useFrame.IsUse)
+		// Walk up the frame stack so recursive attacks by the same user (such as a diverted stray crossbow/bow shot)
+		// group under the enclosing skill.use instead of creating a duplicate ability usage row.
+		local useFrame = null;
+		local userID = _user.getID();
+		for (local i = CL.Frames.len() - 1; i >= 0; i--)
+		{
+			local f = CL.Frames[i];
+			if (f.IsUse && f.UserID == userID)
+			{
+				useFrame = f;
+				break;
+			}
+		}
+		if (useFrame != null)
 			useFrame.LastAttackID = eventID;
 		local frame = CL.openFrame(eventID, [_user, _targetEntity]);
+		if (useFrame != null)
+			frame.UseID = useFrame.ID;
 		frame.TargetID = _targetEntity.getID();
 		frame.Skill = this;
 

@@ -10,9 +10,15 @@ Screenshots:
 
 <img width="1072" height="628" alt="image" src="https://github.com/user-attachments/assets/5fb83143-5d0e-4c9e-85fb-688bd9bd1c5d" />
 
+
 Abilities Table tab:
 
 ![Abilities Table tab](abilities_table_log.png)
+
+
+Post Battle Summary:
+
+<img width="2827" height="1731" alt="image" src="https://github.com/user-attachments/assets/2e57d52a-b2bd-4838-bacf-4c49609104ea" />
 
 
 ---

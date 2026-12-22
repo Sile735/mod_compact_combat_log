@@ -57,9 +57,14 @@ CompactLog.History = {
 	{
 		this.seeEntity(_hit.Attacker);
 		this.seeEntity(_hit.Entity);
-		if (_hit.Entity && _hit.IsDead && !_hit.IsStruckDown)
+		if (_hit.Entity && _hit.IsDead && !_hit.IsStruckDown && this.Dead[_hit.Entity.ID] !== true)
 		{
 			this.Dead[_hit.Entity.ID] = true;
+			// The pictures already drawn in the Abilities table go blank now: they become skulls
+			if (this.Log !== null)
+			{
+				this.Log.CL_markDeadPortraits(_hit.Entity.ID);
+			}
 		}
 	},
 

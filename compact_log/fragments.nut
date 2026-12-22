@@ -130,7 +130,45 @@ CL.sendAttack <- function( _skill, _attackInfo, _frame )
 	CL.EventsWithHead[_frame.ID] <- true;
 	CL.send(_frame.ID, text, "head", CL.sideOf(user), isHit ? "hit" : "miss");
 	CL.send(_frame.ID, result, "roll");
+	CL.sendAttackTag(user, _frame);
 	CL.Table.onAttack(_skill, _attackInfo, _frame, record);
+}
+
+// ---------------------------------------------------------------- notes from other mods on an attack line
+// Another mod can put a short note into the line of an entity's next attack, instead of a log line of its own:
+//   if (!("CompactLog" in ::getroottable()) || !::CompactLog.tagNextAttack(entity, tag))
+//       ::Tactical.EventLog.log(...);	// the mod's own line, when this mod is missing or switched off
+//   ... the attack ...
+//   ::CompactLog.clearAttackTag(entity);	// in case the attack was never shown or never happened
+// tag = { Label = "text in the line", Icon = "ui/icons/...png", Title = "tooltip title", Lines = [{ Icon, Text }] }
+// The note goes right after the roll; Icon and Label open a tooltip with Lines. Used once, by the next attack line.
+CL.AttackTags <- {};	// entity ID -> tag
+
+CL.tagNextAttack <- function( _entity, _tag )
+{
+	if (!CL.isActive() || ::MSU.isNull(_entity))
+		return false;
+	CL.AttackTags[_entity.getID()] <- _tag;
+	return true;
+}
+
+CL.clearAttackTag <- function( _entity )
+{
+	if (!::MSU.isNull(_entity) && _entity.getID() in CL.AttackTags)
+		delete CL.AttackTags[_entity.getID()];
+}
+
+CL.sendAttackTag <- function( _user, _frame )
+{
+	local id = _user.getID();
+	if (!(id in CL.AttackTags))
+		return;
+	local tag = CL.AttackTags[id];
+	delete CL.AttackTags[id];
+	local icon = "Icon" in tag && tag.Icon != null ? tag.Icon : "ui/icons/special.png";
+	local lines = "Lines" in tag && tag.Lines != null ? tag.Lines : [];
+	local record = CL.addRecord("Title" in tag && tag.Title != null ? tag.Title : tag.Label, lines);
+	CL.send(_frame.ID, T.recordIcon(icon, record) + T.color(T.recordLink(tag.Label, record), T.Positive), "tag");
 }
 
 // Some effects let the defender roll again after the roll was shown (RerollDefenseChance)

@@ -642,6 +642,19 @@
 	pointer-events: none;
 }
 
+/* The dead: a skull filling the frame, as in the battle report */
+.tactical-screen .topbar-event-log-module .cl-portrait.is-dead
+{
+	background-color: rgba(30, 22, 12, 0.55);
+}
+
+.tactical-screen .topbar-event-log-module .cl-ability-table-body .cl-portrait.is-dead img
+{
+	width: 100%;
+	left: 0;
+	top: 0;
+}
+
 .tactical-screen .topbar-event-log-module .cl-target-wrap
 {
 	display: inline-block;

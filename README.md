@@ -121,6 +121,13 @@ The mod only changes how the log looks and is **safe to add to or remove from an
 
 ## Changelog
 
+**0.7.5**
+- Abilities table: the dead show a skull instead of an empty portrait, like in the battle report, also in rows drawn before they died. Enemies who fled show their initials when the table is opened again.
+- Other mods can add a short note to an attack's line instead of a log line of their own (`::CompactLog.tagNextAttack`). Reforged New Weapon Masteries uses it: Tempo's "strikes first" now sits in the counter-attack's line, with the chance and roll in its tooltip.
+
+**0.7.4**
+- Faster: the log no longer slows the game down in long battles.
+
 **0.7.3**
 - Battle report: the experience gained shows as a bar between the levels, with what your men had before, what they gained, and a red line where a new level was reached.
 

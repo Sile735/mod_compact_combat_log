@@ -142,6 +142,21 @@ var CompactLog = {
 		return fresh || path;
 	},
 
+	SkullPath: "ui/icons/kills.png",	// stands in for the picture of the dead
+
+	// Dead for good (not struck down): the battle history (battle_report.js) keeps who died this battle
+	isDead: function (_entity)
+	{
+		return _entity.ID !== undefined && this.History !== undefined && this.History.Dead[_entity.ID] === true;
+	},
+
+	// No longer on the field though not dead (fled): only known while the table is redrawn with fresh pictures.
+	// Allies are left out, like in the battle report: the company's pictures stay after the battle.
+	isGone: function (_entity)
+	{
+		return _entity.ID !== undefined && this.FreshPortraits !== null && _entity.Side !== "ally" && this.FreshPortraits[_entity.ID] === undefined;
+	},
+
 	resolvePortraitSrc: function (_path)
 	{
 		if (!_path)
@@ -1120,6 +1135,23 @@ TacticalScreenTopbarEventLogModule.prototype.CL_addSearchTerm = function (_group
 	}
 };
 
+// Someone died: every picture of them already in the Abilities table becomes a skull (the game drops their picture,
+// so those frames would go blank). Rows drawn later get the skull from CL_buildPortraitNode.
+TacticalScreenTopbarEventLogModule.prototype.CL_markDeadPortraits = function (_entityID)
+{
+	delete CompactLog.PortraitCache[_entityID];
+	if (this.mCLTable === null || this.mCLTable === undefined)
+	{
+		return;
+	}
+	var src = CompactLog.resolvePortraitSrc(CompactLog.SkullPath);
+	this.mCLTable.find('.cl-portrait[data-cl-entity="' + _entityID + '"]').each(function ()
+	{
+		// A new picture without the old one's load/error handlers, which would try the dropped picture again
+		$(this).removeClass("is-fallback").addClass("is-dead").empty().append($('<img/>').attr("src", src));
+	});
+};
+
 // Renders a compact framed character portrait wrapped inside its MSU Entity tooltip link.
 // Falls back to the character's name if no portrait path is available or if the image fails to load.
 TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode = function (_entity)
@@ -1128,13 +1160,29 @@ TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode = function (_e
 	{
 		return $('<span class="cl-muted">\u2014</span>');
 	}
+	// The game drops the pictures of the dead, so they get a skull, as in the battle report. Someone who left the
+	// field for another reason (fled) gets their initials when the Abilities table is redrawn with fresh pictures.
+	var isDead = CompactLog.isDead(_entity);
+	var isGone = !isDead && CompactLog.isGone(_entity);
+	if (isDead)
+	{
+		_entity = $.extend({}, _entity, { PortraitPath: CompactLog.SkullPath, PortraitOffsetX: 0, PortraitOffsetY: 0 });
+	}
 	var sideClass = _entity.Side ? (" cl-portrait-" + _entity.Side) : "";
 	var portraitPath = CompactLog.getPortraitPath(_entity);
 	var portraitSrc = CompactLog.resolvePortraitSrc(portraitPath);
 	var content;
-	if (portraitSrc)
+	if (isGone)
 	{
-		var frame = $('<div class="cl-portrait' + sideClass + '"></div>');
+		content = $('<div class="cl-portrait is-fallback' + sideClass + '"></div>').text((_entity.PlainName || "?").substring(0, 3));
+	}
+	else if (portraitSrc)
+	{
+		var frame = $('<div class="cl-portrait' + sideClass + (isDead ? ' is-dead' : '') + '"></div>');
+		if (_entity.ID !== undefined)
+		{
+			frame.attr("data-cl-entity", _entity.ID);	// found again by CL_markDeadPortraits when they die
+		}
 		var img = $('<img/>');
 		img.attr("src", portraitSrc);
 		var offsetX = _entity.PortraitOffsetX || 0;

@@ -142,7 +142,7 @@ var CompactLog = {
 		return fresh || path;
 	},
 
-	SkullPath: "ui/icons/kills.png",	// stands in for the picture of the dead
+	SkullPath: Path.GFX + "ui/icons/kills.png",	// stands in for the picture of the dead
 
 	// Dead for good (not struck down): the battle history (battle_report.js) keeps who died this battle
 	isDead: function (_entity)

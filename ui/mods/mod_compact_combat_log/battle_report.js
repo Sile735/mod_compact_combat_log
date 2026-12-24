@@ -980,7 +980,7 @@ CompactLogReport.prototype.createPortrait = function (_entity)
 	var shown = $.extend({}, _entity, { PortraitPath: current || H.Portraits[_entity.ID] || _entity.PortraitPath });
 	if (isDead || isGone)
 	{
-		$.extend(shown, { PortraitPath: "ui/icons/kills.png", PortraitOffsetX: 0, PortraitOffsetY: 0 });
+		$.extend(shown, { PortraitPath: CompactLog.SkullPath, PortraitOffsetX: 0, PortraitOffsetY: 0 });
 	}
 	var node = TacticalScreenTopbarEventLogModule.prototype.CL_buildPortraitNode.call(null, shown);
 	var frame = node.hasClass("cl-portrait") ? node : node.find(".cl-portrait");

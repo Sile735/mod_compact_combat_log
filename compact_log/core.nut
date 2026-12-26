@@ -29,9 +29,11 @@ CL.DamageDepth <- [];		// entity IDs whose onDamageReceived is running (subclass
 CL.LastFatality <- {};		// entity ID -> fatality type chosen when it died
 CL.Buffers <- [];			// stack of held-back fragments (see beginBuffer)
 
+CL.IsNormalLog <- false;	// the log keeps the game's own lines, the compact ones go to the battle report only
+
 CL.isActive <- function()
 {
-	return ("Tactical" in ::getroottable()) && ::Tactical.isActive() && CL.getSetting("Enabled");
+	return ("Tactical" in ::getroottable()) && ::Tactical.isActive();
 }
 
 // ---------------------------------------------------------------- capturing the game's own log lines
@@ -108,13 +110,13 @@ CL.getJSHandle <- function()
 	return handle;
 }
 
-// A normal log line, as the game would write it
+// A normal log line, as the game would write it. The normal log has it already: then only for the report.
 CL.writeRaw <- function( _text )
 {
 	CL.Discovery = null;
 	local handle = CL.getJSHandle();
 	if (handle != null)
-		handle.asyncCall("log", _text);
+		handle.asyncCall(CL.IsNormalLog ? "CL_logToReport" : "log", _text);
 }
 
 // Appends a fragment to the line of event _eventID (the UI creates the line if needed).

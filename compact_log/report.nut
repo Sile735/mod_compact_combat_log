@@ -11,6 +11,7 @@ CL.startBattle <- function()
 {
 	CL.BattleID = ++CL.BattleCount + "-" + ::Time.getRealTimeF();
 	CL.AnnouncedBattle = null;
+	CL.IsNormalLog = !CL.getSetting("Enabled");	// the log is built for the whole battle (event_log.js)
 }
 
 CL.getRound <- function()

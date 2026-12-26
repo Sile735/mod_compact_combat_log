@@ -180,12 +180,26 @@ var CompactLog = {
 CompactLog.createDIV = TacticalScreenTopbarEventLogModule.prototype.createDIV;
 TacticalScreenTopbarEventLogModule.prototype.createDIV = function (_parentDiv)
 {
+	if (this.mCLGameHeight === undefined)
+	{
+		this.mCLGameHeight = this.mNormalHeight;
+	}
+	this.mCLIsNormal = MSU.getSettingValue(CompactLog.ModID, "Enabled") === false;
+	if (this.mCLIsNormal)
+	{
+		// Only the battle report reads the compact lines: they are kept out of the page
+		this.mNormalHeight = this.mCLGameHeight;
+		CompactLog.createDIV.call(this, _parentDiv);
+		this.mCLLinesContainer = $('<div></div>');
+		return;
+	}
 	// Without Reforged the closed log is one line high: make room for the tabs, the strip and a few lines
 	if (parseFloat(this.mNormalHeight) < 11)
 	{
 		this.mNormalHeight = "11.0rem";
 	}
 	CompactLog.createDIV.call(this, _parentDiv);
+	this.mCLLinesContainer = this.mEventsListScrollContainer;
 	this.mEventsListContainer.css("height", this.mNormalHeight);
 	this.CL_deferLogScroll();
 	// Tag the vanilla event log scroll children before appending our tabs, table view, and tool strip
@@ -633,8 +647,11 @@ TacticalScreenTopbarEventLogModule.prototype.CL_createCollapseButton = function 
 TacticalScreenTopbarEventLogModule.prototype.CL_setMoraleCollapsed = function (_isCollapsed)
 {
 	this.mCLMoraleCollapsed = _isCollapsed;
-	this.mCLToolStrip.find(".cl-collapse-button").toggleClass("is-collapsed", _isCollapsed);
-	this.mEventsListScrollContainer.children(".cl-entry").toggleClass("is-morale-collapsed", _isCollapsed);
+	if (this.mCLToolStrip)
+	{
+		this.mCLToolStrip.find(".cl-collapse-button").toggleClass("is-collapsed", _isCollapsed);
+	}
+	this.mCLLinesContainer.children(".cl-entry").toggleClass("is-morale-collapsed", _isCollapsed);
 	if (this.mCLTable)
 	{
 		this.mCLTable.find(".cl-cons-morale").toggleClass("is-collapsed", _isCollapsed);
@@ -958,7 +975,7 @@ CompactLog.createEventLogEntryDIV = TacticalScreenTopbarEventLogModule.prototype
 TacticalScreenTopbarEventLogModule.prototype.createEventLogEntryDIV = function (_text)
 {
 	var entry = CompactLog.createEventLogEntryDIV.call(this, _text);
-	if (entry !== null)
+	if (entry !== null && !this.mCLIsNormal)
 	{
 		entry.addClass("cl-cat-other cl-plain-entry");	// icons in it (a heal) get the compact size too
 		if (this.mCLSearch)
@@ -969,7 +986,27 @@ TacticalScreenTopbarEventLogModule.prototype.createEventLogEntryDIV = function (
 	return entry;
 };
 
+// The same line for the battle report, when the log is the normal one (writeRaw in compact_log/core.nut)
+TacticalScreenTopbarEventLogModule.prototype.CL_logToReport = function (_text)
+{
+	var entry = this.createEventLogEntryDIV(_text);
+	if (entry !== null)
+	{
+		this.CL_appendLine(entry.addClass("cl-cat-other cl-plain-entry"));
+	}
+};
+
 // ---------------------------------------------------------------- compact lines
+
+// Same cap on the number of lines as the normal log
+TacticalScreenTopbarEventLogModule.prototype.CL_appendLine = function (_line)
+{
+	if (this.mCLLinesContainer.children().length > this.mMaxVisibleEntries)
+	{
+		this.mCLLinesContainer.children(':first').remove();
+	}
+	this.mCLLinesContainer.append(_line);
+};
 
 TacticalScreenTopbarEventLogModule.prototype.CL_getLine = function (_eventID)
 {
@@ -988,16 +1025,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_getLine = function (_eventID)
 	line = $('<div class="entry text-font-very-small font-color-ink cl-entry"></div>');
 	line.toggleClass("is-morale-collapsed", this.mCLMoraleCollapsed === true);
 
-	// Same cap on the number of lines as the normal log
-	if (this.mEventsListScrollContainer.children().length > this.mMaxVisibleEntries)
-	{
-		var firstDiv = this.mEventsListScrollContainer.children(':first');
-		if (firstDiv.length > 0)
-		{
-			firstDiv.remove();
-		}
-	}
-	this.mEventsListScrollContainer.append(line);
+	this.CL_appendLine(line);
 
 	this.mCLLines[_eventID] = line;
 	this.mCLOrder.push(_eventID);
@@ -1074,7 +1102,7 @@ TacticalScreenTopbarEventLogModule.prototype.CL_addFragment = function (_data)
 	{
 		this.CL_applySearch(line);
 	}
-	if (this.mCLActiveTab !== "table")
+	if (this.mCLActiveTab !== "table" && !this.mCLIsNormal)
 	{
 		this.CL_scrollLogToBottom();
 	}
@@ -1629,5 +1657,6 @@ TacticalScreenTopbarEventLogModule.prototype.clear = function ()
 	{
 		this.mCLTableEmpty.show();
 	}
+	this.mCLLinesContainer.empty();
 	CompactLog.clear.call(this);
 };

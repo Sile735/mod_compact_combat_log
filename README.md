@@ -89,7 +89,7 @@ Search Bar:
 
 Options > Mod Settings > Compact Combat Log:
 
-- **Compact combat log**: on/off. Off gives you the normal combat log back.
+- **Compact combat log**: on/off. Off gives you the normal combat log back, the battle report stays as it is. Takes effect with the next battle.
 - **Show only failed morale checks**: leaves out checks that were passed or changed nothing (on by default). Anyone whose morale rises is still shown.
 - **Start with morale checks collapsed**: folded into the summary from the start (on by default), or open.
 - **Show rolls**: show the roll next to the hit chance behind a die (e.g. 75% ⚄33).

@@ -2,7 +2,7 @@
 local page = ::CompactLog.Mod.ModSettings.addPage("General");
 
 page.addBooleanSetting("Enabled", true, "Compact combat log",
-	"Merge the lines of one attack (roll, damage, injury, morale, kill, effects) into a single line with icons. Hover any part of a line for its details.\n\nSwitch off to get the normal combat log back. Takes effect with the next log entry.");
+	"Merge the lines of one attack (roll, damage, injury, morale, kill, effects) into a single line with icons. Hover any part of a line for its details.\n\nSwitch off to get the normal combat log back, the battle report stays as it is. Takes effect with the next battle.");
 
 // Not the ID of the old "ShowPassedMorale": its saved value would keep the old default for everyone who had it
 page.addBooleanSetting("OnlyFailedMorale", true, "Show only failed morale checks",

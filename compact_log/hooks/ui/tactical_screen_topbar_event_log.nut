@@ -4,10 +4,12 @@
 ::CompactLog.HooksMod.hook("scripts/ui/screens/tactical/modules/topbar/tactical_screen_topbar_event_log", function(q) {
 	q.log = @(__original) { function log( _text )
 	{
+		if (::CompactLog.IsNormalLog)
+			__original(_text);
 		if (::CompactLog.isCapturing())
 			return ::CompactLog.captureLine(_text);
 		if (!::CompactLog.isActive())
-			return __original(_text);
+			return ::CompactLog.IsNormalLog ? null : __original(_text);
 		local text = ::CompactLog.rewriteLine(_text);
 		if (text != null)
 			::CompactLog.writeRaw(text);	// without the blank line that log() puts in front
@@ -15,21 +17,24 @@
 
 	q.logEx = @(__original) { function logEx( _text )
 	{
+		if (::CompactLog.IsNormalLog)
+			__original(_text);
 		if (::CompactLog.isCapturing())
 			return ::CompactLog.captureLine(_text);
 		if (!::CompactLog.isActive())
-			return __original(_text);
+			return ::CompactLog.IsNormalLog ? null : __original(_text);
 		local text = ::CompactLog.rewriteLine(_text);
-		if (text != null)
-		{
-			::CompactLog.Discovery = null;
-			__original(text);
-		}
+		if (text == null)
+			return;
+		if (::CompactLog.IsNormalLog)
+			return ::CompactLog.writeRaw(text);
+		::CompactLog.Discovery = null;
+		__original(text);
 	}}.logEx;
 
 	q.log_newline = @(__original) { function log_newline()
 	{
-		if (!::CompactLog.isActive())
+		if (::CompactLog.IsNormalLog || !::CompactLog.isActive())
 			__original();
 	}}.log_newline;
 

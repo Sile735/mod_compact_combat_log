@@ -317,7 +317,7 @@ CompactLog.History = {
 	// The log drops its oldest line for a new one: keep it
 	var keepFirst = function (_module, _function)
 	{
-		var first = _module.mEventsListScrollContainer ? _module.mEventsListScrollContainer.children(":first") : $();
+		var first = _module.mCLLinesContainer ? _module.mCLLinesContainer.children(":first") : $();
 		var result = _function();
 		if (first.length !== 0 && first.parent().length === 0)
 		{
@@ -346,6 +346,14 @@ CompactLog.History = {
 		H.changed();
 	};
 
+	var logToReport = P.CL_logToReport;
+	P.CL_logToReport = function (_text)
+	{
+		var self = this;
+		keepFirst(this, function () { logToReport.call(self, _text); });
+		H.changed();
+	};
+
 	var createEntry = P.createEventLogEntryDIV;
 	P.createEventLogEntryDIV = function (_text)
 	{
@@ -359,9 +367,9 @@ CompactLog.History = {
 
 	var keepAll = function (_module)
 	{
-		if (_module.mEventsListScrollContainer)
+		if (_module.mCLLinesContainer)
 		{
-			_module.mEventsListScrollContainer.children().each(function () { H.archive($(this)); });
+			_module.mCLLinesContainer.children().each(function () { H.archive($(this)); });
 		}
 	};
 
@@ -859,7 +867,7 @@ CompactLogReport.prototype.refresh = function (_isNewView)
 			$(this).toggleClass("is-sorted", isSorted).toggleClass("is-up", isSorted && !self.mSort.isDown);
 		});
 	}
-	var hasAny = H.Uses.length !== 0 || H.Lines.length !== 0 || (H.Log !== null && H.Log.mEventsListScrollContainer.children().length !== 0);
+	var hasAny = H.Uses.length !== 0 || H.Lines.length !== 0 || (H.Log !== null && H.Log.mCLLinesContainer.children().length !== 0);
 	this.mEmpty.text(hasAny ? "Nothing matches." : "Nothing has happened yet.").css("display", isEmpty ? "block" : "none");
 
 	if (this.mTab === "summary")
@@ -1178,7 +1186,7 @@ CompactLogReport.prototype.getTextItems = function ()
 	var lines = H.Lines.slice();
 	if (H.Log !== null)
 	{
-		H.Log.mEventsListScrollContainer.children().each(function () { lines.push(H.copyLine($(this))); });
+		H.Log.mCLLinesContainer.children().each(function () { lines.push(H.copyLine($(this))); });
 	}
 	var items = [];
 	var round = null;

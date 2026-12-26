@@ -146,7 +146,7 @@ CL.AttackTags <- {};	// entity ID -> tag
 
 CL.tagNextAttack <- function( _entity, _tag )
 {
-	if (!CL.isActive() || ::MSU.isNull(_entity))
+	if (!CL.isActive() || CL.IsNormalLog || ::MSU.isNull(_entity))
 		return false;
 	CL.AttackTags[_entity.getID()] <- _tag;
 	return true;

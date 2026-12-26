@@ -121,6 +121,8 @@
 		local frame = ::CompactLog.getCurrentFrame();
 		if (frame == null || !::CompactLog.isActive())
 			return __original(_attackInfo);
+		if (::CompactLog.IsNormalLog)
+			::CompactLog.callCapturing(this, __original, [_attackInfo]);	// shown, and not again in the report
 		::CompactLog.sendAttack(this, _attackInfo, frame);
 	}}.MV_printAttackToLog;
 
